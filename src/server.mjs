@@ -51,6 +51,8 @@ export async function earnings(limit = 50) {
     const mine = (t.transfers ?? []).find((x) => x.account === d.agent.id && x.amount > 0);
     if (!mine || t.result !== "SUCCESS") return [];
     const from = (t.transfers ?? []).filter((x) => x.amount < 0 && !/^0\.0\.(\d{1,2}|98|800|801)$/.test(x.account)).map((x) => x.account);
+    // Earnings are payments from others: the owner's own top-ups (gas money) and transfers with no payer are not.
+    if (!from.length || from.includes(d.owner.id)) return [];
     return [{ at: t.consensus_timestamp, tinybar: mine.amount, from, tx: t.transaction_id }];
   });
 }
