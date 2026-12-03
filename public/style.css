@@ -41,6 +41,9 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
 .f-verdict { grid-column: 3; grid-row: 1; font-size: 15px; font-weight: 500; color: var(--accent); white-space: nowrap; }
 .f-verdict.refused { color: var(--refuse); }
 .f-verdict.held { color: var(--held); }
+.f-owner { grid-column: 2; color: var(--ink); font-size: 16px; }
+.f-owner.waiting { color: var(--held); }
+.f-owner a { margin-left: 0.25rem; }
 .f-links { grid-column: 2; font-size: 14px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
 .limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0; background: var(--surface-2); }
 .limits div { background: var(--bg); padding: 0 0 22px; }
@@ -57,7 +60,7 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
   .live { grid-column: 1; grid-row: auto; min-height: 0; }
   .numbers { grid-template-columns: 1fr 1fr; }
   .feed li { grid-template-columns: 1fr; }
-  .f-why, .f-links, .f-verdict { grid-column: 1; grid-row: auto; }
+  .f-why, .f-links, .f-verdict, .f-owner { grid-column: 1; grid-row: auto; }
   .limits { grid-template-columns: 1fr; }
 }
 .ens { grid-column: 1; margin: 18px 0 0; max-width: 46ch; font-size: 16px; color: var(--muted); }

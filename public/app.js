@@ -23,7 +23,17 @@ function render(t) {
   }
   $("n-decisions").textContent = String(entries.length);
   $("n-executed").textContent = String(t.decisions.filter((x) => x.verdict === 1).length);
-  $("n-refused").textContent = String(t.decisions.filter((x) => x.verdict === 3).length);
+  $("n-refused").textContent = String(t.decisions.filter((x) => x.verdict === 3 || x.verdict === 2).length);
+  // The owner's answer to each held trade, by decision id.
+  const answer = new Map(t.decisions.filter((x) => x.owner).map((x) => [x.id, x]));
+  const ownerLine = (e) => {
+    if (!e.chain?.verdict?.startsWith("held for") || e.chain.id == null) return null;
+    const a = answer.get(e.chain.id);
+    if (!a) return el("span", "f-owner waiting", "Waiting for the owner to approve or reject it.");
+    const s = el("span", `f-owner ${a.owner}`, a.owner === "approved" ? `The owner approved it: bought ${(Number(a.amountOut) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 4 })} USDC. ` : "The owner rejected it; its budget was released. ");
+    s.append(link(`${HASHSCAN}/transaction/${a.tx}`, "owner's transaction"));
+    return s;
+  };
   $("n-earned").textContent = hbar(t.earnings.reduce((a, e) => a + Number(e.tinybar), 0));
 
   const feed = $("feed");
@@ -31,6 +41,8 @@ function render(t) {
     const li = el("li");
     li.append(el("span", "f-time", new Date(e.t).toLocaleString()), el("span", "f-act", `${ACTION[e.decided.action] ?? e.decided.action}${e.decided.amountHbar ? `, ${e.decided.amountHbar} HBAR` : ""} at $${Number(e.saw.priceUsd).toFixed(4)}`),
       el("span", `f-verdict ${verdictClass(e.chain?.verdict)}`, e.chain?.verdict ?? ""), el("span", "f-why", e.decided.reason));
+    const o = ownerLine(e);
+    if (o) li.append(o);
     const links = el("span", "f-links");
     if (e.chain?.tx) links.append(link(`${HASHSCAN}/transaction/${e.chain.tx}`, "transaction"));
     links.append(link(`${HASHSCAN}/topic/${d.topic}/message/${e.seq}`, `HCS message #${e.seq}`));

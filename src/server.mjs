@@ -10,7 +10,8 @@ import { decodeEventLog } from "viem";
 import { readFileSync } from "node:fs";
 import { ROOT, MIRROR, deployment, policyAbi } from "./config.mjs";
 
-const port = Number(process.argv[process.argv.indexOf("--port") + 1] || process.env.PORT || 8787);
+const portAt = process.argv.indexOf("--port");
+const port = Number((portAt > 0 && process.argv[portAt + 1]) || process.env.PORT || 8787);
 const d = deployment();
 if (!d) throw new Error("deploy first");
 const abi = policyAbi();
@@ -27,7 +28,7 @@ export async function logEntries(limit = 50) {
   }).filter((e) => e.body);
 }
 
-/** Decision events of the policy contract, newest first. */
+/** Decision events of the policy contract, plus the owner's Approved/Rejected answers to held trades, newest first. */
 export async function decisions(limit = 50) {
   const r = await fetch(`${MIRROR}/contracts/${d.policy}/results/logs?order=desc&limit=${limit}`);
   const j = await r.json();
@@ -35,6 +36,10 @@ export async function decisions(limit = 50) {
   for (const l of j.logs ?? []) {
     try {
       const ev = decodeEventLog({ abi, data: l.data, topics: l.topics });
+      if (ev.eventName === "Approved" || ev.eventName === "Rejected") {
+        out.push({ id: Number(ev.args.id), owner: ev.eventName === "Approved" ? "approved" : "rejected", amountOut: ev.args.amountOut?.toString() ?? null, tx: l.transaction_hash, at: l.timestamp });
+        continue;
+      }
       if (ev.eventName !== "Decision") continue;
       out.push({ id: Number(ev.args.id), verdict: Number(ev.args.verdict), rule: Number(ev.args.rule), kind: Number(ev.args.kind),
         amountIn: ev.args.amountIn.toString(), amountOut: ev.args.amountOut.toString(), reason: ev.args.reason, tx: l.transaction_hash, at: l.timestamp });
