@@ -59,12 +59,22 @@ async function treasury() {
 }
 
 async function think(state) {
-  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 300, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
-  });
-  const j = await r.json();
-  return parseDecision(j.choices?.[0]?.message?.content ?? "");
+  // One retry: a cut-off or failed answer is retried once; if it is still unusable the cycle holds and says why.
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 600, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      const j = await r.json();
+      const dec = parseDecision(j.choices?.[0]?.message?.content ?? "");
+      if (dec.valid) return dec;
+      last = j.error?.message ? `model error: ${String(j.error.message).slice(0, 80)}` : `${dec.reason} (finish: ${j.choices?.[0]?.finish_reason ?? "none"})`;
+    } catch (e) { last = `model unreachable: ${e.message.slice(0, 80)}`; }
+  }
+  return { action: "hold", amountHbar: 0, reason: `${last}; held`, valid: false };
 }
 
 async function act(dec) {
