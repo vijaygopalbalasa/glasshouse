@@ -80,7 +80,8 @@ app.get("/api/track", async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
-app.get(["/", "/index.html", "/api"], (req, res) => res.sendFile(`${ROOT}web/index.html`));
-app.use(express.static(`${ROOT}web`));
+// Locally the server also serves the page; on Vercel public/ is served as static files.
+app.use(express.static(`${ROOT}public`));
+app.use((req, res) => res.status(404).json({ error: "not found", path: req.path }));
 if (process.argv[1]?.endsWith("server.mjs")) app.listen(port, () => console.log(`glasshouse server on :${port} (signal ${Number(SIGNAL_PRICE_TINYBAR) / 1e8} HBAR to ${d.agent.id})`));
 export default app;
