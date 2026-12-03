@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const link = (href, text) => { const a = el("a", null, text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const HASHSCAN = "https://hashscan.io/testnet";
-const ACTION = { buy_usdc: "Bought USDC", sell_usdc: "Sold USDC for HBAR", hold: "Held" };
+const ACTION = { buy_usdc: "Buy USDC", sell_usdc: "Sell USDC for HBAR", hold: "Hold" }; // what the agent decided; the chain's verdict is shown beside it
 const hbar = (t) => (Number(t) / 1e8).toLocaleString("en-US", { maximumFractionDigits: 4 });
 const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
 const verdictClass = (v = "") => (v.startsWith("refused") ? "refused" : v.startsWith("held for") ? "held" : "");
