@@ -80,6 +80,7 @@ app.get("/api/track", async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
+app.get(["/", "/index.html"], (req, res) => res.sendFile(`${ROOT}web/index.html`));
 app.use(express.static(`${ROOT}web`));
 if (process.argv[1]?.endsWith("server.mjs")) app.listen(port, () => console.log(`glasshouse server on :${port} (signal ${Number(SIGNAL_PRICE_TINYBAR) / 1e8} HBAR to ${d.agent.id})`));
 export default app;
