@@ -25,6 +25,7 @@ const SITE = "https://glasshouse-six-peach.vercel.app";
 const CANDIDATES = ["glasshouse-agent", "glasshouseagent", "glasshouse-trader"];
 const DURATION = 31_536_000n; // 1 year
 const ALL_ROLES = 0x1111111111111111111111111111111111111111111111111111111111111111n; // every role and its admin (docs)
+const HEDERA_COIN = 0x80000000n + 296n; // ENSIP-11 coin type for EVM chain 296
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 const ENS = {
@@ -212,7 +213,7 @@ async function main() {
   for (const [n, r] of Object.entries(planned)) {
     const dn = dns(n);
     calls.push(call("setAddress", [dn, 60n, agentAddr]));                                   // ETH address (ENSIP-1)
-    calls.push(call("setAddress", [dn, BigInt(0x80000000 | 296), agentAddr]));             // Hedera testnet EVM address (ENSIP-11)
+    calls.push(call("setAddress", [dn, HEDERA_COIN, agentAddr]));             // Hedera testnet EVM address (ENSIP-11)
     for (const [kk, v] of Object.entries(r.text)) calls.push(call("setText", [dn, kk, v]));
     calls.push(call("setData", [dn, "payment-preference", preference]));                   // ENSIP-31 via ENSIP-24 data
   }
@@ -234,7 +235,7 @@ async function verify(state, d) {
     const want = state.records[n];
     const got = { text: {} };
     got.addr60 = await client.getEnsAddress({ name: n });
-    got.addrHedera296 = await client.getEnsAddress({ name: n, coinType: 0x80000000 | 296 });
+    got.addrHedera296 = await client.getEnsAddress({ name: n, coinType: Number(HEDERA_COIN) });
     for (const kk of Object.keys(want.text)) got.text[kk] = await client.getEnsText({ name: n, key: kk });
     const [res] = await client.readContract({
       address: ENS.universalResolver, abi: urAbi, functionName: "resolve",

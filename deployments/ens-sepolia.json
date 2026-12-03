@@ -9,9 +9,98 @@
     "mockUSDC": "0x240b0316df57887dbbe58b586508b19e633a14aa"
   },
   "owner": "0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a",
-  "tx": {},
+  "tx": {
+    "mintUsdc": "0xe740f70128342d6ba5468378df6db9faeae40c52b8b6c26b8c4be1d6cde5ba65",
+    "approveUsdc": "0x7a675f17e9a71cf3e04b395413c8ccb71fb10781dac5c036baa162491d2810b1",
+    "commit": "0xba138d33fad859ff1d9628e134b66f2c7a9387679e188f1f106c13ace5b5e00e",
+    "register": "0x9ba12818d1d932fdddc6fc85cdc46aedc0077fd0e4b2ec2550e172c49c85ca3a",
+    "deployResolver": "0xa6d1e48bc37be8e98aae02d4c65a997f58e80aeab0a215d856aba2e0561816f9",
+    "records": "0xbfa9fe92574baa93d682cf18fda72d08e5ecc9bde1aaf23be9f2b02ca41d8d19"
+  },
   "label": "glasshouse-agent",
   "name": "glasshouse-agent.eth",
   "subname": "trader.glasshouse-agent.eth",
-  "resolver": "0xE5476Ccc6D9d4e7f9d7a59085C82a4Ac3Ff56e2E"
+  "resolver": "0xE5476Ccc6D9d4e7f9d7a59085C82a4Ac3Ff56e2E",
+  "priceUsdc": "8.000021",
+  "records": {
+    "glasshouse-agent.eth": {
+      "addr60": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+      "addrHedera296": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+      "text": {
+        "description": "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
+        "url": "https://glasshouse-six-peach.vercel.app",
+        "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+        "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
+        "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
+        "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
+        "network.hedera.account": "0.0.11718009",
+        "network.hedera.policy-contract": "0.0.11718023",
+        "network.hedera.hcs-topic": "0.0.11718025",
+        "network.hedera.owner": "0.0.11717988"
+      },
+      "data:payment-preference": "0x0001000002012800"
+    },
+    "trader.glasshouse-agent.eth": {
+      "addr60": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+      "addrHedera296": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+      "text": {
+        "description": "Trader sub-agent of the Glasshouse agent: same limits, same decision log",
+        "url": "https://glasshouse-six-peach.vercel.app",
+        "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+        "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
+        "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
+        "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
+        "network.hedera.account": "0.0.11718009",
+        "network.hedera.policy-contract": "0.0.11718023",
+        "network.hedera.hcs-topic": "0.0.11718025",
+        "network.hedera.owner": "0.0.11717988"
+      },
+      "data:payment-preference": "0x0001000002012800"
+    }
+  },
+  "registeredAt": "2026-12-03T20:06:04.479Z",
+  "verified": {
+    "ok": true,
+    "at": "2026-12-03T20:06:34.613Z",
+    "resolved": {
+      "glasshouse-agent.eth": {
+        "text": {
+          "description": "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
+          "url": "https://glasshouse-six-peach.vercel.app",
+          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+          "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
+          "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
+          "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
+          "network.hedera.account": "0.0.11718009",
+          "network.hedera.policy-contract": "0.0.11718023",
+          "network.hedera.hcs-topic": "0.0.11718025",
+          "network.hedera.owner": "0.0.11717988"
+        },
+        "addr60": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+        "addrHedera296": "0xe1b2c4b28bc97255866fcee805aa804f77bb0acb",
+        "data:payment-preference": "0x0001000002012800"
+      },
+      "trader.glasshouse-agent.eth": {
+        "text": {
+          "description": "Trader sub-agent of the Glasshouse agent: same limits, same decision log",
+          "url": "https://glasshouse-six-peach.vercel.app",
+          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+          "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
+          "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
+          "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
+          "network.hedera.account": "0.0.11718009",
+          "network.hedera.policy-contract": "0.0.11718023",
+          "network.hedera.hcs-topic": "0.0.11718025",
+          "network.hedera.owner": "0.0.11717988"
+        },
+        "addr60": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+        "addrHedera296": "0xe1b2c4b28bc97255866fcee805aa804f77bb0acb",
+        "data:payment-preference": "0x0001000002012800"
+      }
+    }
+  },
+  "links": {
+    "app": "https://sepolia.app.ens.domains/glasshouse-agent.eth",
+    "explorer": "https://sepolia.explorer.ens.domains/glasshouse-agent.eth"
+  }
 }
