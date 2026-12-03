@@ -43,7 +43,7 @@ function render(t) {
   const box = (k, v) => { const div = el("div"); div.append(el("dt", null, k), el("dd", null, v)); return div; };
   $("limits").replaceChildren(box("Largest trade", `${hbar(l.maxTrade)} HBAR`), box("Per UTC day", `${hbar(l.dailyCap)} HBAR`), box("Owner approves above", `${hbar(l.approvalAbove)} HBAR`));
   $("links").replaceChildren(link(`${HASHSCAN}/contract/${d.policy}`, "Policy contract"), link(`${HASHSCAN}/account/${d.agent.id}`, `Agent account ${d.agent.id}`), link(`${HASHSCAN}/topic/${d.topic}`, `Decision log ${d.topic}`));
-  $("buy-code").textContent = `curl -i ${location.origin}/signal\n# HTTP 402 with the price: 0.05 HBAR to ${d.agent.id} on hedera:testnet.\n# Pay with any x402 client, for example: node scripts/buy-signal.mjs ${location.origin}/signal`;
+  $("buy-code").textContent = `curl -i ${location.origin}/signal\n# HTTP 402 with the price: 0.05 HBAR to ${d.agent.id} on hedera:testnet.\n# Or start from the name: node scripts/buy-signal.mjs glasshouse-agent.eth`;
 }
 
 async function load() {

@@ -60,3 +60,5 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
   .f-why, .f-links, .f-verdict { grid-column: 1; grid-row: auto; }
   .limits { grid-template-columns: 1fr; }
 }
+.ens { grid-column: 1; margin: 18px 0 0; max-width: 46ch; font-size: 16px; color: var(--muted); }
+.ens a { color: var(--ink); font-weight: 500; }

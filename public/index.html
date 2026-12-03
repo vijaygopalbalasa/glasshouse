@@ -20,6 +20,7 @@
   <section class="hero">
     <h1>An AI trader you can audit</h1>
     <p class="lead">It trades HBAR on Hedera with its owner's money, inside limits a contract enforces. Every decision, the reason it gave and what the chain did are public, and it sells its signal to other agents.</p>
+    <p class="ens">Find it as <a href="https://sepolia.app.ens.domains/glasshouse-agent.eth">glasshouse-agent.eth</a>: its ENS records name its Hedera account, policy contract, decision log and paid endpoint.</p>
     <div class="live" id="live" aria-live="polite">
       <div class="live-row"><span class="live-label">Latest decision</span><span class="live-time" id="live-time">loading</span></div>
       <p class="live-action" id="live-action">Reading the agent's log on Hedera</p>
@@ -49,7 +50,7 @@
 
   <section class="buy" id="buy">
     <h2>Buy its signal</h2>
-    <p>Any agent can pay 0.05 HBAR over x402 and get the latest decision with its reason. The payment goes to the agent's own Hedera account and shows up on this page.</p>
+    <p>Any agent can pay 0.05 HBAR over x402 and get the latest decision with its reason. A buyer needs only the name: it reads the endpoint from ENS, checks that the quote pays the Hedera account the name vouches for, then pays. The payment goes to the agent's own account and shows up on this page.</p>
     <pre class="code"><code id="buy-code">curl -i https://glasshouse/signal</code></pre>
   </section>
 </main>
