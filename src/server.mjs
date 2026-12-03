@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Glasshouse server: the agent's public track record (HCS log + on-chain decisions, read from the mirror node) and its paid
+// signal over x402 on Hedera testnet (0.05 HBAR, paid to the agent's own account, settled by the x402.org facilitator).
+//   node src/server.mjs [--port 8787]
+import express from "express";
+import { paymentMiddleware, x402ResourceServer } from "@x402/express";
+import { HTTPFacilitatorClient } from "@x402/core/server";
+import { ExactHederaScheme } from "@x402/hedera/exact/server";
+import { decodeEventLog } from "viem";
+import { readFileSync } from "node:fs";
+import { ROOT, MIRROR, deployment } from "./config.mjs";
+
+const port = Number(process.argv[process.argv.indexOf("--port") + 1] || process.env.PORT || 8787);
+const d = deployment();
+if (!d) throw new Error("deploy first");
+const abi = JSON.parse(readFileSync(`${ROOT}contracts/out/GlassPolicy.sol/GlassPolicy.json`, "utf8")).abi;
+export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
+
+/** The agent's HCS log, newest first, decoded. */
+export async function logEntries(limit = 50) {
+  const r = await fetch(`${MIRROR}/topics/${d.topic}/messages?order=desc&limit=${limit}`);
+  const j = await r.json();
+  return (j.messages ?? []).map((m) => {
+    let body = null;
+    try { body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")); } catch { /* not ours */ }
+    return { seq: m.sequence_number, at: m.consensus_timestamp, body };
+  }).filter((e) => e.body);
+}
+
+/** Decision events of the policy contract, newest first. */
+export async function decisions(limit = 50) {
+  const r = await fetch(`${MIRROR}/contracts/${d.policy}/results/logs?order=desc&limit=${limit}`);
+  const j = await r.json();
+  const out = [];
+  for (const l of j.logs ?? []) {
+    try {
+      const ev = decodeEventLog({ abi, data: l.data, topics: l.topics });
+      if (ev.eventName !== "Decision") continue;
+      out.push({ id: Number(ev.args.id), verdict: Number(ev.args.verdict), rule: Number(ev.args.rule), kind: Number(ev.args.kind),
+        amountIn: ev.args.amountIn.toString(), amountOut: ev.args.amountOut.toString(), reason: ev.args.reason, tx: l.transaction_hash, at: l.timestamp });
+    } catch { /* another event */ }
+  }
+  return out;
+}
+
+/** Payments the agent received (HBAR credited to its account), newest first: its earnings. */
+export async function earnings(limit = 50) {
+  const r = await fetch(`${MIRROR}/transactions?account.id=${d.agent.id}&transactiontype=CRYPTOTRANSFER&order=desc&limit=${limit}`);
+  const j = await r.json();
+  return (j.transactions ?? []).flatMap((t) => {
+    const mine = (t.transfers ?? []).find((x) => x.account === d.agent.id && x.amount > 0);
+    if (!mine || t.result !== "SUCCESS") return [];
+    const from = (t.transfers ?? []).filter((x) => x.amount < 0 && !/^0\.0\.(\d{1,2}|98|800|801)$/.test(x.account)).map((x) => x.account);
+    return [{ at: t.consensus_timestamp, tinybar: mine.amount, from, tx: t.transaction_id }];
+  });
+}
+
+const app = express();
+app.use((req, res, next) => { res.set("access-control-allow-origin", "*"); res.set("access-control-expose-headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE"); next(); });
+
+const facilitator = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR ?? "https://x402.org/facilitator" });
+const resourceServer = new x402ResourceServer(facilitator).register("hedera:testnet", new ExactHederaScheme());
+app.use(paymentMiddleware({
+  "GET /signal": {
+    accepts: [{ scheme: "exact", network: "hedera:testnet", payTo: d.agent.id, price: { amount: SIGNAL_PRICE_TINYBAR, asset: "0.0.0" } }],
+    description: "Glasshouse agent's latest decision on HBAR/USDC, with its reason and the on-chain verdict",
+    mimeType: "application/json",
+  },
+}, resourceServer));
+
+app.get("/signal", async (req, res) => {
+  const [latest] = await logEntries(1);
+  res.json({ agent: d.agent.id, policy: d.policy, topic: d.topic, signal: latest?.body?.decided ?? null, sawAt: latest?.body?.t ?? null, chain: latest?.body?.chain ?? null, hcsSeq: latest?.seq ?? null });
+});
+
+app.get("/api/track", async (req, res) => {
+  try {
+    const [log, decs, earned] = await Promise.all([logEntries(30), decisions(30), earnings(30)]);
+    res.json({ deployment: d, log, decisions: decs, earnings: earned, signalPriceTinybar: SIGNAL_PRICE_TINYBAR });
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+app.use(express.static(`${ROOT}web`));
+if (process.argv[1]?.endsWith("server.mjs")) app.listen(port, () => console.log(`glasshouse server on :${port} (signal ${Number(SIGNAL_PRICE_TINYBAR) / 1e8} HBAR to ${d.agent.id})`));
+export default app;

@@ -8,7 +8,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { readFileSync } from "node:fs";
 import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
 import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey } from "./config.mjs";
-import { buildPrompt, parseDecision, toTinybar } from "./brain.mjs";
+import { buildPrompt, parseDecision, toTinybar, SYSTEM } from "./brain.mjs";
 
 const args = process.argv.slice(2);
 const once = args.includes("--once");
@@ -56,7 +56,7 @@ async function treasury() {
 async function think(state) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 300, messages: [{ role: "user", content: buildPrompt(state) }] }),
+    body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 300, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
   });
   const j = await r.json();
   return parseDecision(j.choices?.[0]?.message?.content ?? "");
@@ -67,6 +67,9 @@ async function act(dec) {
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 300);
   const amountIn = toTinybar(dec.amountHbar);
   let fn, callArgs;
+  // minOut is bounded against the pool's own quote at decision time. The testnet pool does not track the market price
+  // (about 25 USDC per HBAR against the real ~0.18), so a check against CoinGecko would refuse every trade here; on
+  // mainnet the agent should also refuse when the pool and the market disagree. The contract caps each trade's size.
   if (dec.action === "buy_usdc") {
     const [, out] = await pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [amountIn, [WHBAR, USDC.evm]] });
     fn = "buy"; callArgs = [USDC.evm, amountIn, (out * 97n) / 100n, deadline, reasonHash];
