@@ -22,7 +22,7 @@ function render(t) {
     c.append(link(`${HASHSCAN}/topic/${d.topic}`, `HCS #${latest.seq}`));
   }
   $("n-decisions").textContent = String(entries.length);
-  $("n-executed").textContent = String(t.decisions.filter((x) => x.verdict === 1).length);
+  $("n-executed").textContent = String(t.decisions.filter((x) => x.verdict === 1 || x.owner === "approved").length);
   $("n-refused").textContent = String(t.decisions.filter((x) => x.verdict === 3 || x.verdict === 2).length);
   // The owner's answer to each held trade, by decision id.
   const answer = new Map(t.decisions.filter((x) => x.owner).map((x) => [x.id, x]));

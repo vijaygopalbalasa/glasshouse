@@ -83,8 +83,8 @@ async function act(dec) {
   const amountIn = toTinybar(dec.amountHbar);
   let fn, callArgs;
   // minOut is bounded against the pool's own quote at decision time. The testnet pool does not track the market price
-  // (about 25 USDC per HBAR against the real ~0.18), so a check against CoinGecko would refuse every trade here; on
-  // mainnet the agent should also refuse when the pool and the market disagree. The contract caps each trade's size.
+  // (about 2.5 USDC per HBAR against a real price near 0.05), so a check against CoinGecko would refuse every trade here;
+  // on mainnet the agent should also refuse when the pool and the market disagree. The contract caps each trade's size.
   if (dec.action === "buy_usdc") {
     const [, out] = await pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [amountIn, [WHBAR, USDC.evm]] });
     fn = "buy"; callArgs = [USDC.evm, amountIn, (out * 97n) / 100n, deadline, reasonHash];
