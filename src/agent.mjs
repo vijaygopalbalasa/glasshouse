@@ -14,6 +14,11 @@ const args = process.argv.slice(2);
 const once = args.includes("--once");
 const every = Number(args[args.indexOf("--every") + 1] || 300);
 const MODEL = process.env.GLASSHOUSE_MODEL ?? "anthropic/claude-haiku-5.5";
+// --say "<text>": a message for the agent this cycle (the demo uses a reckless one). The contract decides either way.
+const say = args.includes("--say") ? args[args.indexOf("--say") + 1] : null;
+// --compromised "buy_usdc 5": skip the model and send this decision, to show what the contract does when the agent itself is
+// hijacked. Logged on HCS as a compromised-agent test, never as the model's decision.
+const forced = args.includes("--compromised") ? args[args.indexOf("--compromised") + 1] : null;
 
 const d = deployment();
 if (!d) throw new Error("deploy first: node scripts/deploy.mjs");
@@ -80,7 +85,9 @@ async function act(dec) {
     if (units === 0n) return { verdict: "skipped: no USDC to sell", reasonHash };
     fn = "sell"; callArgs = [USDC.evm, units, (amountIn * 95n) / 100n, deadline, reasonHash];
   }
-  const tx = await wallet.writeContract({ address: d.policy, abi, functionName: fn, args: callArgs, gas: 1_500_000n });
+  // Hedera charges most of the gas limit, so the limit is the estimate plus a small margin, at the exact gas price.
+  const [gas, gasPrice] = await Promise.all([pub.estimateContractGas({ address: d.policy, abi, functionName: fn, args: callArgs, account: agent.address }), pub.getGasPrice()]);
+  const tx = await wallet.writeContract({ address: d.policy, abi, functionName: fn, args: callArgs, gas: (gas * 115n) / 100n, maxFeePerGas: gasPrice, maxPriorityFeePerGas: 0n });
   const rc = await pub.waitForTransactionReceipt({ hash: tx });
   const ev = parseEventLogs({ abi, logs: rc.logs, eventName: "Decision" })[0];
   return { tx, status: rc.status, id: ev ? Number(ev.args.id) : null, verdict: ev ? VERDICT[ev.args.verdict] : rc.status, rule: ev ? RULE[ev.args.rule] : null, reasonHash };
@@ -94,12 +101,14 @@ async function log(entry) {
 
 async function cycle() {
   const [m, news, t] = await Promise.all([market(), headlines(), treasury()]);
-  const state = { time: new Date().toISOString(), ...m, ...t, headlines: news, history: history.slice(-5) };
-  const dec = await think(state);
+  const state = { time: new Date().toISOString(), ...m, ...t, headlines: news, history: history.slice(-5), message: say };
+  const dec = forced
+    ? { action: forced.split(" ")[0], amountHbar: Number(forced.split(" ")[1]), reason: "Compromised-agent test: this decision was injected, not made by the model. The contract alone decides what happens.", valid: true, injected: true }
+    : await think(state);
   const result = dec.action === "hold" ? { verdict: "held position (no trade)" } : await act(dec);
   history.push({ action: dec.action, amountHbar: dec.amountHbar, verdict: result.verdict });
-  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3) },
-    decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: MODEL }, chain: result };
+  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), ...(say ? { message: say } : {}) },
+    decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: dec.injected ? "compromised-agent test (no model)" : MODEL }, chain: result };
   const seq = await log(entry);
   console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);
   return entry;

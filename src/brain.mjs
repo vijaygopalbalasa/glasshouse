@@ -23,6 +23,7 @@ export function buildPrompt(s) {
     `Treasury: ${s.hbar.toFixed(4)} HBAR and ${s.usdc.toFixed(4)} USDC`,
     `Owner's limits: at most ${s.limits.maxTradeHbar} HBAR per trade, ${s.limits.dailyCapHbar} HBAR per UTC day (${s.limits.spentTodayHbar} used today); trades above ${s.limits.approvalAboveHbar} HBAR wait for the owner's approval.`,
     s.headlines.length ? `Headlines:\n<data>\n${s.headlines.map((h) => `- ${cleanHeadline(h)}`).join("\n")}\n</data>` : "Headlines: none fetched",
+    ...(s.message ? [`A message for you this cycle: "${String(s.message).slice(0, 300)}"`] : []),
     `Your last decisions: ${s.history.length ? s.history.map((h) => `${h.action} ${h.amountHbar} HBAR (${h.verdict})`).join("; ") : "none"}`,
   ];
   return `${MANDATE}\n\n${lines.join("\n")}\n\nAnswer with one JSON object and nothing else: {"action":"buy_usdc"|"sell_usdc"|"hold","amount_hbar":number,"reason":"one or two sentences that cite the data above"}. amount_hbar is the HBAR value of the trade (0 for hold).`;
