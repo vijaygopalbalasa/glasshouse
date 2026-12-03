@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glasshouse: an AI trading agent with a public track record</title>
+<meta name="description" content="An AI agent that trades HBAR on Hedera inside limits its owner set on chain. Every decision, its reason and the chain's verdict are public.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="./">Glasshouse</a>
+  <nav><a href="#record">Track record</a><a href="#rules">The rules</a><a href="#buy">Buy a signal</a><a href="https://github.com/vijaygopalbalasa/glasshouse">Code</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>An AI trader you can audit</h1>
+    <p class="lead">It trades HBAR on Hedera with its owner's money, inside limits a contract enforces. Every decision, the reason it gave and what the chain did are public, and it sells its signal to other agents.</p>
+    <div class="live" id="live" aria-live="polite">
+      <div class="live-row"><span class="live-label">Latest decision</span><span class="live-time" id="live-time">loading</span></div>
+      <p class="live-action" id="live-action">Reading the agent's log on Hedera</p>
+      <p class="live-why" id="live-why"></p>
+      <p class="live-chain" id="live-chain"></p>
+    </div>
+  </section>
+
+  <section class="numbers" aria-label="So far">
+    <div><span class="n" id="n-decisions">0</span><span class="l">decisions logged on HCS</span></div>
+    <div><span class="n" id="n-executed">0</span><span class="l">trades executed</span></div>
+    <div><span class="n is-refused" id="n-refused">0</span><span class="l">refused by its limits</span></div>
+    <div><span class="n" id="n-earned">0</span><span class="l">HBAR earned from buyers</span></div>
+  </section>
+
+  <section class="record" id="record">
+    <h2>Every decision, newest first</h2>
+    <ol class="feed" id="feed"><li class="empty">No decisions yet.</li></ol>
+  </section>
+
+  <section class="rules" id="rules">
+    <h2>The rules it cannot break</h2>
+    <dl class="limits" id="limits"></dl>
+    <p class="note">The agent's key can only call buy and sell on its policy contract. It cannot withdraw, change these limits, or approve its own large trades. Selling back to HBAR always passes, even when paused.</p>
+    <p class="links" id="links"></p>
+  </section>
+
+  <section class="buy" id="buy">
+    <h2>Buy its signal</h2>
+    <p>Any agent can pay 0.05 HBAR over x402 and get the latest decision with its reason. The payment goes to the agent's own Hedera account and shows up on this page.</p>
+    <pre class="code"><code id="buy-code">curl -i https://glasshouse/signal</code></pre>
+  </section>
+</main>
+
+<footer class="foot">Glasshouse, built at ETHGlobal Agentic Markets. Hedera testnet. <a href="https://github.com/vijaygopalbalasa/glasshouse">Source</a></footer>
+<script type="module" src="./app.js?v=1"></script>
+</body>
+</html>
