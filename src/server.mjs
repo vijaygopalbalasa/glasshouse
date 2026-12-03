@@ -82,6 +82,11 @@ app.get("/api/track", async (req, res) => {
 
 // Locally the server also serves the page; on Vercel public/ is served as static files.
 app.use(express.static(`${ROOT}public`));
+// On Vercel "/" reaches this function; hand back the static page it serves at /index.html.
+app.get("/", async (req, res) => {
+  try { res.type("html").send(await (await fetch(`https://${req.headers.host}/index.html`)).text()); }
+  catch { res.redirect(302, "/index.html"); }
+});
 app.use((req, res) => res.status(404).json({ error: "not found", path: req.path }));
 if (process.argv[1]?.endsWith("server.mjs")) app.listen(port, () => console.log(`glasshouse server on :${port} (signal ${Number(SIGNAL_PRICE_TINYBAR) / 1e8} HBAR to ${d.agent.id})`));
 export default app;
