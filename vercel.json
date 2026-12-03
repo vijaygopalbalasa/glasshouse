@@ -1,4 +1,8 @@
 {
-  "rewrites": [{ "source": "/signal", "destination": "/api" }, { "source": "/api/(.*)", "destination": "/api" }],
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/signal", "destination": "/api" },
+    { "source": "/api/(.*)", "destination": "/api" }
+  ],
   "functions": { "api/index.mjs": { "includeFiles": "{deployments/**,src/abi.json}" } }
 }
