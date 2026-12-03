@@ -18,6 +18,8 @@ const ens = createPublicClient({
   transport: http(process.env.SEPOLIA_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com"),
 });
 
+const MAX_TINYBAR = 5_000_000n; // never pay more than 0.05 HBAR for a signal
+
 let url = target, vouched = null;
 if (target.endsWith(".eth")) {
   url = await ens.getEnsText({ name: target, key: "agent-endpoint[x402]" });
@@ -26,6 +28,7 @@ if (target.endsWith(".eth")) {
   console.log(`${target} -> endpoint ${url}, pays Hedera account ${vouched}`);
 }
 
+if (!/^https:\/\//.test(url) && !/^http:\/\/localhost[:/]/.test(url)) throw new Error(`refusing a non-https endpoint: ${url}`);
 const first = await fetch(url);
 console.log(`without paying: HTTP ${first.status}`);
 const quote = JSON.parse(Buffer.from(first.headers.get("payment-required") ?? "", "base64").toString() || "{}");
@@ -37,7 +40,17 @@ const buyerEvm = privateKeyToAccount(key("buyer")).address;
 const buyerId = await accountIdOf(buyerEvm);
 if (!buyerId) throw new Error(`fund the buyer first: ${buyerEvm}`);
 const signer = createClientHederaSigner(buyerId, PrivateKey.fromStringECDSA(key("buyer").replace(/^0x/, "")), { network: "hedera:testnet" });
-const pay = wrapFetchWithPayment(fetch, new x402Client().register("hedera:*", new ExactHederaScheme(signer)));
+// The policy is enforced inside the payment path: the scheme signs nothing unless the requirement it is asked to pay
+// is on hedera:testnet, pays the account the ENS name vouches for (when a name was used) and costs at most MAX_TINYBAR.
+const inner = new ExactHederaScheme(signer);
+const guarded = Object.create(inner);
+guarded.createPaymentPayload = (version, req, ctx) => {
+  if (req.network !== "hedera:testnet") throw new Error(`refusing to pay on ${req.network}`);
+  if (vouched && req.payTo !== vouched) throw new Error(`refusing to pay ${req.payTo}: ${target} vouches for ${vouched}`);
+  if (BigInt(req.amount) > MAX_TINYBAR) throw new Error(`refusing to pay ${req.amount} tinybar, more than ${MAX_TINYBAR}`);
+  return inner.createPaymentPayload(version, req, ctx);
+};
+const pay = wrapFetchWithPayment(fetch, new x402Client().register("hedera:testnet", guarded));
 const res = await pay(url);
 const receipt = res.headers.get("payment-response");
 console.log(`paid from ${buyerId}: HTTP ${res.status}${receipt ? `, settlement ${JSON.parse(Buffer.from(receipt, "base64").toString()).transaction ?? "recorded"}` : ""}`);
