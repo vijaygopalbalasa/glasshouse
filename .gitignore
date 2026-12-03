@@ -1,0 +1,8 @@
+node_modules/
+.env
+keys/
+out/
+cache/
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31*/
