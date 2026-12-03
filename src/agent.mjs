@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Glasshouse agent: each cycle it reads the live HBAR market and headlines, asks a language model for a decision, sends the
+// trade to its GlassPolicy contract (which executes, holds for the owner, or refuses it on chain), and writes what it saw,
+// what it decided, why, and what the chain did to its HCS topic.
+//   OPENROUTER_ENV_FILE=<.env holding OPENROUTER_API_KEY> node src/agent.mjs [--once] [--every 300]
+import { createWalletClient, createPublicClient, http, keccak256, toHex, parseEventLogs } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { readFileSync } from "node:fs";
+import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
+import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey } from "./config.mjs";
+import { buildPrompt, parseDecision, toTinybar } from "./brain.mjs";
+
+const args = process.argv.slice(2);
+const once = args.includes("--once");
+const every = Number(args[args.indexOf("--every") + 1] || 300);
+const MODEL = process.env.GLASSHOUSE_MODEL ?? "anthropic/claude-haiku-5.5";
+
+const d = deployment();
+if (!d) throw new Error("deploy first: node scripts/deploy.mjs");
+const abi = JSON.parse(readFileSync(`${ROOT}contracts/out/GlassPolicy.sol/GlassPolicy.json`, "utf8")).abi;
+const erc20 = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }];
+const routerAbi = [{ type: "function", name: "getAmountsOut", stateMutability: "view", inputs: [{ type: "uint256" }, { type: "address[]" }], outputs: [{ type: "uint256[]" }] }];
+const agent = privateKeyToAccount(key("agent"));
+const pub = createPublicClient({ chain: hederaTestnet, transport: http() });
+const wallet = createWalletClient({ chain: hederaTestnet, transport: http(), account: agent });
+const hcs = Client.forTestnet().setOperator(AccountId.fromString(d.agent.id), PrivateKey.fromStringECDSA(key("agent").replace(/^0x/, "")));
+const VERDICT = { 1: "executed", 2: "held for the owner", 3: "refused on chain" };
+const RULE = { 0: null, 1: "paused", 2: "token not allowed", 3: "over the per-trade cap", 4: "over the daily cap", 5: "above the approval threshold" };
+const history = [];
+
+async function market() {
+  const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=hedera-hashgraph&price_change_percentage=1h,24h");
+  const [c] = await r.json();
+  return { priceUsd: c.current_price, change1h: c.price_change_percentage_1h_in_currency, change24h: c.price_change_percentage_24h_in_currency };
+}
+
+async function headlines() {
+  try {
+    const xml = await (await fetch("https://www.coindesk.com/arc/outboundfeeds/rss/", { signal: AbortSignal.timeout(8000) })).text();
+    return [...xml.matchAll(/<item>[\s\S]*?<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/g)].slice(0, 6).map((m) => m[1].trim());
+  } catch { return []; }
+}
+
+async function treasury() {
+  const [wei, usdc, limits, spent] = await Promise.all([
+    pub.getBalance({ address: d.policy }),
+    pub.readContract({ address: USDC.evm, abi: erc20, functionName: "balanceOf", args: [d.policy] }),
+    pub.readContract({ address: d.policy, abi, functionName: "limits" }),
+    pub.readContract({ address: d.policy, abi, functionName: "spentToday" }),
+  ]);
+  const hb = (t) => Number(t) / 1e8;
+  return { hbar: Number(wei) / 1e18, usdc: Number(usdc) / 10 ** USDC.decimals,
+    limits: { maxTradeHbar: hb(limits[0]), dailyCapHbar: hb(limits[1]), approvalAboveHbar: hb(limits[2]), spentTodayHbar: hb(spent) } };
+}
+
+async function think(state) {
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 300, messages: [{ role: "user", content: buildPrompt(state) }] }),
+  });
+  const j = await r.json();
+  return parseDecision(j.choices?.[0]?.message?.content ?? "");
+}
+
+async function act(dec) {
+  const reasonHash = keccak256(toHex(dec.reason));
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 300);
+  const amountIn = toTinybar(dec.amountHbar);
+  let fn, callArgs;
+  if (dec.action === "buy_usdc") {
+    const [, out] = await pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [amountIn, [WHBAR, USDC.evm]] });
+    fn = "buy"; callArgs = [USDC.evm, amountIn, (out * 97n) / 100n, deadline, reasonHash];
+  } else {
+    const [, usdcFor] = await pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [amountIn, [WHBAR, USDC.evm]] });
+    const bal = await pub.readContract({ address: USDC.evm, abi: erc20, functionName: "balanceOf", args: [d.policy] });
+    const units = usdcFor < bal ? usdcFor : bal;
+    if (units === 0n) return { verdict: "skipped: no USDC to sell", reasonHash };
+    fn = "sell"; callArgs = [USDC.evm, units, (amountIn * 95n) / 100n, deadline, reasonHash];
+  }
+  const tx = await wallet.writeContract({ address: d.policy, abi, functionName: fn, args: callArgs, gas: 1_500_000n });
+  const rc = await pub.waitForTransactionReceipt({ hash: tx });
+  const ev = parseEventLogs({ abi, logs: rc.logs, eventName: "Decision" })[0];
+  return { tx, status: rc.status, id: ev ? Number(ev.args.id) : null, verdict: ev ? VERDICT[ev.args.verdict] : rc.status, rule: ev ? RULE[ev.args.rule] : null, reasonHash };
+}
+
+async function log(entry) {
+  const msg = JSON.stringify(entry);
+  const rx = await (await new TopicMessageSubmitTransaction().setTopicId(d.topic).setMessage(msg).execute(hcs)).getReceipt(hcs);
+  return rx.topicSequenceNumber?.toString();
+}
+
+async function cycle() {
+  const [m, news, t] = await Promise.all([market(), headlines(), treasury()]);
+  const state = { time: new Date().toISOString(), ...m, ...t, headlines: news, history: history.slice(-5) };
+  const dec = await think(state);
+  const result = dec.action === "hold" ? { verdict: "held position (no trade)" } : await act(dec);
+  history.push({ action: dec.action, amountHbar: dec.amountHbar, verdict: result.verdict });
+  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3) },
+    decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: MODEL }, chain: result };
+  const seq = await log(entry);
+  console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);
+  return entry;
+}
+
+if (once) { await cycle(); hcs.close(); }
+else {
+  for (;;) {
+    try { await cycle(); } catch (e) { console.error(`cycle failed: ${e.message}`); }
+    await new Promise((r) => setTimeout(r, every * 1000));
+  }
+}

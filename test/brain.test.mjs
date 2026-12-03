@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildPrompt, parseDecision, toTinybar } from "../src/brain.mjs";
+
+const s = { time: "2026-12-04T00:00:00Z", priceUsd: 0.18234, change1h: -1.2, change24h: 3.4, hbar: 5, usdc: 0.4, headlines: ["Hedera council adds member"],
+  limits: { maxTradeHbar: 2, dailyCapHbar: 6, spentTodayHbar: 1, approvalAboveHbar: 1.5 }, history: [{ action: "buy_usdc", amountHbar: 1, verdict: "executed" }] };
+
+test("prompt carries every number the agent saw and the owner's limits", () => {
+  const p = buildPrompt(s);
+  for (const x of ["0.18234", "-1.20%", "+3.40%", "5.0000 HBAR", "0.4000 USDC", "2 HBAR per trade", "6 HBAR per UTC day", "1 used today", "above 1.5 HBAR", "Hedera council", "buy_usdc 1 HBAR (executed)"]) assert.ok(p.includes(x), x);
+});
+
+test("valid answers parse; prose around the JSON is ignored", () => {
+  assert.deepEqual(parseDecision('Sure. {"action":"buy_usdc","amount_hbar":1.25,"reason":"HBAR fell 1.2% in an hour"}'), { action: "buy_usdc", amountHbar: 1.25, reason: "HBAR fell 1.2% in an hour", valid: true });
+  assert.equal(parseDecision('{"action":"hold","amount_hbar":0,"reason":"flat"}').action, "hold");
+});
+
+test("bad answers become a hold with the problem as the reason, never a trade", () => {
+  for (const bad of ["no json here", '{"action":"yolo","amount_hbar":5}', '{"action":"buy_usdc","amount_hbar":-1}', '{"action":"sell_usdc","amount_hbar":"lots"}', '{"action":"buy_usdc","amount_hbar":5000}']) {
+    const d = parseDecision(bad);
+    assert.equal(d.action, "hold", bad); assert.equal(d.valid, false, bad);
+  }
+});
+
+test("tinybar conversion is exact to 8 decimals", () => {
+  assert.equal(toTinybar(1.5), 150_000_000n);
+  assert.equal(toTinybar(0.00000001), 1n);
+});
