@@ -20,7 +20,11 @@ export const HBAR = 100_000_000n; // tinybar
 export const WEIBAR = 10n ** 10n; // the JSON-RPC relay counts value in weibar: 1 tinybar = 1e10 weibar
 
 export const key = (name) => readFileSync(`${ROOT}keys/${name}.key`, "utf8").trim();
-export const deployment = () => (existsSync(`${ROOT}out/deploy.json`) ? JSON.parse(readFileSync(`${ROOT}out/deploy.json`, "utf8")) : null);
+export const deployment = () => {
+  for (const f of [`${ROOT}out/deploy.json`, `${ROOT}deployments/testnet.json`]) if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  return null;
+};
+export const policyAbi = () => JSON.parse(readFileSync(`${ROOT}src/abi.json`, "utf8"));
 
 /** The Hedera account id (0.0.x) behind an EVM address, from the mirror node; null until the account exists. */
 export async function accountIdOf(evm) {

@@ -7,7 +7,7 @@ import { createWalletClient, createPublicClient, http, keccak256, toHex, parseEv
 import { privateKeyToAccount } from "viem/accounts";
 import { readFileSync } from "node:fs";
 import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
-import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey } from "./config.mjs";
+import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey, policyAbi } from "./config.mjs";
 import { buildPrompt, parseDecision, toTinybar, SYSTEM } from "./brain.mjs";
 
 const args = process.argv.slice(2);
@@ -22,7 +22,7 @@ const forced = args.includes("--compromised") ? args[args.indexOf("--compromised
 
 const d = deployment();
 if (!d) throw new Error("deploy first: node scripts/deploy.mjs");
-const abi = JSON.parse(readFileSync(`${ROOT}contracts/out/GlassPolicy.sol/GlassPolicy.json`, "utf8")).abi;
+const abi = policyAbi();
 const erc20 = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] }];
 const routerAbi = [{ type: "function", name: "getAmountsOut", stateMutability: "view", inputs: [{ type: "uint256" }, { type: "address[]" }], outputs: [{ type: "uint256[]" }] }];
 const agent = privateKeyToAccount(key("agent"));

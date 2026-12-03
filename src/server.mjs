@@ -8,12 +8,12 @@ import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { decodeEventLog } from "viem";
 import { readFileSync } from "node:fs";
-import { ROOT, MIRROR, deployment } from "./config.mjs";
+import { ROOT, MIRROR, deployment, policyAbi } from "./config.mjs";
 
 const port = Number(process.argv[process.argv.indexOf("--port") + 1] || process.env.PORT || 8787);
 const d = deployment();
 if (!d) throw new Error("deploy first");
-const abi = JSON.parse(readFileSync(`${ROOT}contracts/out/GlassPolicy.sol/GlassPolicy.json`, "utf8")).abi;
+const abi = policyAbi();
 export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
 
 /** The agent's HCS log, newest first, decoded. */
