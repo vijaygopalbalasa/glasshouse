@@ -1,0 +1,17 @@
+{
+  "chain": "sepolia",
+  "contracts": {
+    "universalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+    "ethRegistrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+    "ethRegistry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+    "verifiableFactory": "0xda70306c98e97ece36f997a21368e53298572991",
+    "permissionedResolverImpl": "0x115eb53f0c60696633855f90b138178fb40b2b2c",
+    "mockUSDC": "0x240b0316df57887dbbe58b586508b19e633a14aa"
+  },
+  "owner": "0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a",
+  "tx": {},
+  "label": "glasshouse-agent",
+  "name": "glasshouse-agent.eth",
+  "subname": "trader.glasshouse-agent.eth",
+  "resolver": "0xE5476Ccc6D9d4e7f9d7a59085C82a4Ac3Ff56e2E"
+}
