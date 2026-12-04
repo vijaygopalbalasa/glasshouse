@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
     { "source": "/signal", "destination": "/api" },
+    { "source": "/scout/brief", "destination": "/api" },
     { "source": "/api/(.*)", "destination": "/api" }
   ],
   "functions": { "api/index.mjs": { "includeFiles": "{deployments/**,src/abi.json}" } }

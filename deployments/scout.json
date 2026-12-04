@@ -1,0 +1,7 @@
+{
+  "network": "hedera:testnet",
+  "scout": { "id": "0.0.11727205", "evm": "0x0e0f6114dAa4028233E8b1a3C8FE010B0a56002f" },
+  "endpoint": "https://glasshouse-six-peach.vercel.app/scout/brief",
+  "priceTinybar": "1000000",
+  "fundedBy": "owner 0.0.11717988, 0.1 HBAR alias transfer"
+}

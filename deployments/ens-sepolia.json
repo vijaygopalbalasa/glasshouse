@@ -145,5 +145,26 @@
     "verified": true,
     "setAgentUriTx": "0xdfa755d9cb40eae0d3cce7d66c6a5aa570626238b95ca2ab63896b678d3c0f50"
   },
-  "agentContextTx": "0xe513e26d265488e1fdda20c32a6d910df4bec017beefc496f681e1ab68d558bd"
+  "agentContextTx": "0xe513e26d265488e1fdda20c32a6d910df4bec017beefc496f681e1ab68d558bd",
+  "fleet": {
+    "names": [
+      "trader.glasshouse-agent.eth",
+      "scout.glasshouse-agent.eth"
+    ],
+    "members": {
+      "scout.glasshouse-agent.eth": {
+        "hederaId": "0.0.11727205",
+        "evm": "0x0e0f6114dAa4028233E8b1a3C8FE010B0a56002f",
+        "consentExpires": "2027-12-04T10:42:14.000Z"
+      },
+      "trader.glasshouse-agent.eth": {
+        "hederaId": "0.0.11718009",
+        "evm": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+        "consentExpires": "2027-12-04T10:42:14.000Z"
+      }
+    },
+    "tx": "0xc9d560822e1e6824a41f8f5447831db69e1456b76665790076fb2d60fe48244e",
+    "parentContextTx": "0x1256a2c311855ed4f27f088e459f90e4e0e9702f5915ab145e0dc179130a317e",
+    "verified": true
+  }
 }

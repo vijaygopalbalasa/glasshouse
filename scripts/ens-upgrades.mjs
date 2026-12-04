@@ -205,7 +205,7 @@ async function link(state) {
   const got = await until("tokenURI", async () => (await fresh().readContract({ address: REGISTRY_8004, abi: registryAbi, functionName: "tokenURI", args: [id] })) === uri || null);
   console.log(`  tokenURI(${id}) = ${uri}`);
   const d = JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8"));
-  const ctx = agentContext(d, SITE, state.ensip25);
+  const ctx = agentContext(d, SITE, state.ensip25, state.fleet?.names);
   const { hash: ctxTx } = await send("agent-context", owner, { address: state.resolver, abi: resolverAbi, functionName: "setText", args: [dns(state.name), "agent-context", ctx] });
   await until("agent-context", async () => (await fresh().getEnsText({ name: state.name, key: "agent-context" })) === ctx || null);
   console.log(`  agent-context now ${ctx.split("\n").length} lines:\n${ctx}`);
@@ -214,8 +214,94 @@ async function link(state) {
   save(state);
 }
 
-const steps = { consent, delegate, registry, link };
-const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link"];
+// ---- Fleet: scout.* and trader.* under the parent, each with its own endpoint, account and signed consent ---------------
+async function fleet(state) {
+  const owner = acct("owner"), agent = acct("agent"), scoutKey = acct("scout");
+  const d = JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8"));
+  const sc = JSON.parse(readFileSync(`${ROOT}deployments/scout.json`, "utf8"));
+  if (getAddress(scoutKey.address) !== getAddress(sc.scout.evm)) throw new Error("keys/scout.key does not match deployments/scout.json");
+  const parent = state.name, scoutName = `scout.${parent}`, traderName = `trader.${parent}`;
+  const expiresAt = Math.floor(Date.now() / 1000) + 365 * 24 * 3600;
+  const HEDERA_COIN = 0x80000000n + 296n;
+  const pref = "0x0001000002012800"; // ENSIP-31: native HBAR on Hedera testnet
+  const call = (fn, args) => encodeFunctionData({ abi: resolverAbi, functionName: fn, args });
+  const calls = [];
+  const names = [traderName, scoutName];
+  const members = {
+    [scoutName]: {
+      signer: scoutKey, id: sc.scout.id, evm: sc.scout.evm,
+      text: {
+        description: "Scout agent: sells a deterministic HBAR market brief (price, volatility, SaucerSwap pool quotes, regime) over x402 for 0.01 HBAR",
+        url: SITE,
+        "agent-endpoint[x402]": sc.endpoint,
+        "agent-endpoint[web]": SITE,
+        "agent-payment[x402]": JSON.stringify({ protocol: "x402", network: sc.network, asset: "HBAR", amount: "0.01", payTo: sc.scout.id, resource: sc.endpoint }),
+        "network.hedera.account": sc.scout.id,
+        "network.hedera.owner": d.owner.id,
+        "agent-context": [`# Glasshouse Scout`, ``, `I sell market data to the trading agent ${parent} and to anyone else who pays.`, ``,
+          `- Hedera account: ${sc.scout.id} (${sc.scout.evm})`,
+          `- Brief: GET ${sc.endpoint}, x402, 0.01 HBAR, hedera:testnet`,
+          `- Contents: HBAR price, 1h/24h/7d change, 7-day realized volatility, SaucerSwap pool quotes and reserves, a regime label with its rules`,
+          `- Part of the fleet of ${parent}; the trader pays for this brief before it decides`,
+          `- Accounts: accounts[296] lists ${sc.scout.id} with its signed consent (ENSIP-28)`,
+          `- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet`].join("\n"),
+      },
+    },
+    [traderName]: {
+      signer: agent, id: d.agent.id, evm: d.agent.evm,
+      text: {
+        description: "Trading sub-agent of glasshouse-agent.eth: trades HBAR/USDC under contract-enforced limits, every decision on HCS",
+        url: SITE,
+        "agent-endpoint[x402]": `${SITE}/signal`,
+        "agent-endpoint[web]": SITE,
+        "agent-payment[x402]": JSON.stringify({ protocol: "x402", network: d.network, asset: "HBAR", amount: "0.05", payTo: d.agent.id, resource: `${SITE}/signal` }),
+        "network.hedera.account": d.agent.id,
+        "network.hedera.policy-contract": d.policyId,
+        "network.hedera.hcs-topic": d.topic,
+        "network.hedera.owner": d.owner.id,
+        "agent-context": [`# Glasshouse trader`, ``, `I trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision is on a public HCS topic. Before I decide I buy a brief from scout.${parent} over x402.`, ``,
+          `- Hedera account: ${d.agent.id} (${d.agent.evm})`, `- Policy contract: ${d.policyId} (${d.policy})`, `- Decision log (HCS topic): ${d.topic}`,
+          `- Paid signal: GET ${SITE}/signal, x402, 0.05 HBAR, hedera:testnet`,
+          `- Data supplier: scout.${parent}`,
+          `- Accounts: accounts[296] lists ${d.agent.id} with its signed consent (ENSIP-28)`].join("\n"),
+      },
+    },
+  };
+  state.fleet = { names, members: {} };
+  for (const [n, m] of Object.entries(members)) {
+    const dn = dns(n);
+    const sig = await signConsent(m.signer, { name: n, ensChainId: SEPOLIA, accountChainId: HEDERA, expiresAt });
+    calls.push(call("setAddress", [dn, 60n, getAddress(m.evm)]), call("setAddress", [dn, HEDERA_COIN, getAddress(m.evm)]));
+    for (const [k, v] of Object.entries(m.text)) calls.push(call("setText", [dn, k, v]));
+    calls.push(call("setData", [dn, "payment-preference", pref]));
+    calls.push(call("setData", [dn, accountsKey(HEDERA), encodeAccounts([m.evm])]));
+    calls.push(call("setData", [dn, proofKey(HEDERA, m.evm), encodeProof(expiresAt, sig)]));
+    state.fleet.members[n] = { hederaId: m.id, evm: getAddress(m.evm), consentExpires: new Date(expiresAt * 1000).toISOString() };
+  }
+  const { hash } = await send("fleet records (scout + trader)", owner, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [calls] });
+  state.fleet.tx = hash;
+
+  // The parent's agent-context gets its Fleet line.
+  const d2 = d;
+  const ctx = agentContext(d2, SITE, state.ensip25, names);
+  const { hash: ctxTx } = await send("parent agent-context with Fleet line", owner, { address: state.resolver, abi: resolverAbi, functionName: "setText", args: [dns(parent), "agent-context", ctx] });
+  state.fleet.parentContextTx = ctxTx;
+  save(state);
+
+  // Fresh read-back of everything through src/ens.mjs.
+  const { verifyAgentName } = await import("../src/ens.mjs");
+  for (const n of names) {
+    const r = await until(n, async () => { const x = await verifyAgentName(n); return x.accounts.length && x.accounts.every((a) => a.consent.valid) && x.records["agent-endpoint[x402]"] && x.records["network.hedera.account"] ? x : null; });
+    console.log(`  ${n}: endpoint ${r.endpoint}, account ${r.records["network.hedera.account"]}, consent ${r.accounts.map((a) => `${a.evm} ${a.consent.valid ? "valid" : "INVALID"} until ${a.consent.expiresAt}`).join("; ")}, accepts HBAR on Hedera: ${r.paymentPreference.acceptsHbarOnHedera}`);
+  }
+  const p = await fresh().getEnsText({ name: parent, key: "agent-context" });
+  console.log(`  parent agent-context Fleet line: ${p.split("\n").find((l) => l.startsWith("- Fleet:"))}`);
+  state.fleet.verified = true;
+  save(state);
+}
+
+const steps = { consent, delegate, registry, link, fleet };
+const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link", "fleet"];
 for (const w of want) {
   if (!steps[w]) { console.error(`unknown step ${w}`); process.exit(1); }
   console.log(`\n== ${w}`);

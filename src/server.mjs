@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { ROOT, MIRROR, deployment, policyAbi } from "./config.mjs";
 import { assembleMessages, fetchTopicMessages } from "./hcs.mjs";
 import { verifyAgentName } from "./ens.mjs";
+import { buildBrief } from "./scout.mjs";
 
 const portAt = process.argv.indexOf("--port");
 const port = Number((portAt > 0 && process.argv[portAt + 1]) || process.env.PORT || 8787);
@@ -18,6 +19,8 @@ const d = deployment();
 if (!d) throw new Error("deploy first");
 const abi = policyAbi();
 export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
+export const BRIEF_PRICE_TINYBAR = "1000000"; // 0.01 HBAR, paid to the Scout
+const scoutDeployment = JSON.parse(readFileSync(`${ROOT}deployments/scout.json`, "utf8"));
 const TEST_BUYERS = ["0.0.11724541"]; // scripts/buy-signal.mjs runs as this account (keys/buyer.key)
 
 /** The agent's whole HCS log, newest first, chunked messages joined (src/hcs.mjs). Cached for 15 s per instance. */
@@ -65,6 +68,8 @@ export async function earnings(limit = 50) {
 }
 
 const app = express();
+// Vercel reaches the function over http: trust the forwarded proto so the x402 quote names the https resource URL.
+app.set("trust proxy", true);
 app.use((req, res, next) => { res.set("access-control-allow-origin", "*"); res.set("access-control-expose-headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE"); next(); });
 
 const facilitator = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR ?? "https://x402.org/facilitator" });
@@ -75,7 +80,17 @@ app.use(paymentMiddleware({
     description: "Glasshouse agent's latest decision on HBAR/USDC, with its reason and the on-chain verdict",
     mimeType: "application/json",
   },
+  "GET /scout/brief": {
+    accepts: [{ scheme: "exact", network: "hedera:testnet", payTo: scoutDeployment.scout.id, price: { amount: BRIEF_PRICE_TINYBAR, asset: "0.0.0" } }],
+    description: "Scout's market brief on HBAR: price, 1h/24h/7d change, 7-day realized volatility, SaucerSwap pool quotes and reserves, regime label",
+    mimeType: "application/json",
+  },
 }, resourceServer));
+
+app.get("/scout/brief", async (req, res) => {
+  try { res.json(await buildBrief(scoutDeployment.scout)); }
+  catch (e) { res.status(502).json({ error: `brief unavailable just now: ${String(e.message).slice(0, 160)}` }); }
+});
 
 app.get("/signal", async (req, res) => {
   const [latest] = await logEntries();
