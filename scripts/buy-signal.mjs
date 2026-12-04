@@ -11,7 +11,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { key, accountIdOf, hederaTestnet, MIRROR } from "../src/config.mjs";
-import { verifiedAccounts, readData, parsePaymentPreference, interopChainId } from "../src/ensip28.mjs";
+import { verifyAgentName } from "../src/ens.mjs";
 
 const target = process.argv[2] ?? "glasshouse-agent.eth";
 const ens = createPublicClient({
@@ -32,30 +32,24 @@ const evmOf = async (id) => {
 let url = target, vouched = null, consented = null, payeeEvm = null;
 if (target.endsWith(".eth")) {
   console.log(`checking ${target} on Sepolia ENSv2 before paying anything`);
-  url = await ens.getEnsText({ name: target, key: "agent-endpoint[x402]" });
-  vouched = await ens.getEnsText({ name: target, key: "network.hedera.account" });
+  const r = await verifyAgentName(target);
+  url = r.endpoint;
+  vouched = r.records["network.hedera.account"];
   if (!url || !vouched) throw new Error(`${target} has no agent-endpoint[x402] or network.hedera.account record`);
   ok(`ENS text agent-endpoint[x402] = ${url}`);
   ok(`ENS text network.hedera.account = ${vouched}`);
-
   // ENSIP-28: the account that gets paid must be listed by the name AND have signed its consent, unexpired.
-  const accounts = await verifiedAccounts({
-    client: ens, name: target, accountChainId: 296,
-    hasCode: async (a) => ((await hedera.getCode({ address: a })) ?? "0x") !== "0x",
-    verify1271: (td, signature) => hedera.verifyTypedData({ address: td.message.account, ...td, signature }),
-  });
-  for (const a of accounts) {
-    if (!a.ok) throw new Error(`refusing to pay: ${target} lists ${a.account} on chain 296 but its consent is invalid (${a.reason})`);
-    ok(`ENSIP-28 ${a.account} is listed by ${target} and signed its consent (${a.method}), valid until ${new Date(a.expiresAt * 1000).toISOString()}`);
+  for (const a of r.accounts) {
+    if (!a.consent.valid) throw new Error(`refusing to pay: ${target} lists ${a.evm} on chain 296 but its consent is invalid (${a.consent.reason})`);
+    ok(`ENSIP-28 ${a.evm} (${a.hederaId}) is listed by ${target} and signed its consent, valid until ${a.consent.expiresAt}`);
   }
-  if (!accounts.length) throw new Error(`refusing to pay: ${target} lists no accounts on chain 296 (ENSIP-28)`);
-  consented = new Set(accounts.map((a) => a.account.toLowerCase()));
-
+  if (!r.accounts.length) throw new Error(`refusing to pay: ${target} lists no accounts on chain 296 (ENSIP-28)`);
+  consented = new Set(r.accounts.map((a) => a.evm.toLowerCase()));
   // ENSIP-31: the name must say it accepts native HBAR on Hedera testnet (eip155:296).
-  const prefs = parsePaymentPreference(await readData(ens, target, "payment-preference"));
-  if (!prefs) throw new Error(`refusing to pay: ${target} has a malformed payment-preference record`);
-  if (!prefs.includes(interopChainId(296))) throw new Error(`refusing to pay: ${target} does not list native HBAR on Hedera testnet in payment-preference`);
-  ok(`ENSIP-31 payment-preference lists native HBAR on Hedera testnet (eip155:296): ${prefs.join(" ")}`);
+  if (r.paymentPreference.malformed) throw new Error(`refusing to pay: ${target} has a malformed payment-preference record`);
+  if (!r.paymentPreference.acceptsHbarOnHedera) throw new Error(`refusing to pay: ${target} does not list native HBAR on Hedera testnet in payment-preference`);
+  ok(`ENSIP-31 payment-preference lists native HBAR on Hedera testnet (eip155:296): ${r.paymentPreference.raw}`);
+  if (r.agentStatus) ok(`agent-status (set by the agent itself, EAC-delegated): ${JSON.stringify(r.agentStatus)}`);
 }
 
 if (!/^https:\/\//.test(url) && !/^http:\/\/localhost[:/]/.test(url)) throw new Error(`refusing a non-https endpoint: ${url}`);

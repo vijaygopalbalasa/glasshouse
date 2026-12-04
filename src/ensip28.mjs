@@ -71,13 +71,13 @@ export async function verifyConsent({ name, ensChainId = SEPOLIA, accountChainId
   if (code) {
     if (!verify1271) return { ok: false, reason: "account has code and no ERC-1271 verifier was given" };
     const good = await verify1271(td, signature).catch(() => false);
-    return good ? { ok: true, expiresAt: Number(expiresAt), method: "erc1271" } : { ok: false, reason: "ERC-1271 rejected the signature" };
+    return good ? { ok: true, signer: getAddress(account), expiresAt: Number(expiresAt), method: "erc1271" } : { ok: false, reason: "ERC-1271 rejected the signature" };
   }
   let recovered;
   try { recovered = await recoverTypedDataAddress({ ...td, signature }); }
   catch { return { ok: false, reason: "signature is malformed" }; }
-  if (getAddress(recovered) !== getAddress(account)) return { ok: false, reason: `signed by ${recovered}, not by the listed account` };
-  return { ok: true, expiresAt: Number(expiresAt), method: "ecrecover" };
+  if (getAddress(recovered) !== getAddress(account)) return { ok: false, signer: getAddress(recovered), expiresAt: Number(expiresAt), reason: `signed by ${recovered}, not by the listed account` };
+  return { ok: true, signer: getAddress(recovered), expiresAt: Number(expiresAt), method: "ecrecover" };
 }
 
 const urAbi = parseAbi(["function resolve(bytes name, bytes data) view returns (bytes, address)"]);
