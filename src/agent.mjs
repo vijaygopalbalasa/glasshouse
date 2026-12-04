@@ -10,7 +10,7 @@ import { packetToBytes } from "viem/ens";
 import { readFileSync } from "node:fs";
 import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
 import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey, policyAbi } from "./config.mjs";
-import { buildPrompt, parseDecision, toTinybar, SYSTEM } from "./brain.mjs";
+import { buildPrompt, parseDecision, toTinybar, SYSTEM, cleanHeadline } from "./brain.mjs";
 import { buyBrief } from "./scout-client.mjs";
 
 const args = process.argv.slice(2);
@@ -151,15 +151,25 @@ async function log(entry) {
 // brief (src/scout-client.mjs checks the name, the payee's ENSIP-28 consent and the quote before paying). HBAR is
 // scarce on testnet, so a brief is bought at most once an hour and reused, with its age shown to the model.
 const BRIEF_MAX_AGE_MS = 60 * 60_000;
-let briefCache = null;
+let briefCache = null;   // the last brief bought: { data, paid, at }
+let lastAttemptAt = 0;   // every attempt counts against the hourly limit, so a failure after paying is never retried at once
+const HEDERA_TX_ID = /^0\.0\.\d+@\d+\.\d+$/;
 async function scoutBrief() {
   if (briefCache && Date.now() - briefCache.at < BRIEF_MAX_AGE_MS) return { ...briefCache, cached: true };
-  if (dry) return { error: "dry run, not paying for a brief" };
+  if (dry) return { error: "dry" };
+  if (Date.now() - lastAttemptAt < BRIEF_MAX_AGE_MS) return { error: "waiting" };
+  lastAttemptAt = Date.now();
   try {
     const r = await buyBrief();
-    briefCache = { data: r.brief, paid: r.paid, at: Date.now() };
+    // What another agent sent is cleaned before it reaches the console, the HCS log or the prompt.
+    const label = typeof r.brief?.regime?.label === "string" ? cleanHeadline(r.brief.regime.label).slice(0, 80) : "unknown";
+    const settlementTx = HEDERA_TX_ID.test(String(r.paid?.settlementTx ?? "")) ? r.paid.settlementTx : null;
+    briefCache = { data: { ...r.brief, regime: { ...(r.brief?.regime ?? {}), label } }, paid: { tinybar: String(Number(r.paid?.tinybar ?? 0)), settlementTx, payTo: String(r.paid?.payTo ?? "").slice(0, 20) }, at: Date.now() };
     return { ...briefCache, cached: false };
-  } catch (e) { return { error: String(e.message).slice(0, 160) }; }
+  } catch (e) {
+    console.error(`  Scout brief not bought: ${String(e.message).replace(/[^\x20-\x7E]/g, " ").slice(0, 160)}`);
+    return { error: /^refusing to pay|expected an x402 quote/.test(String(e.message)) ? "refused" : "failed" };
+  }
 }
 
 async function cycle() {
