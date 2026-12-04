@@ -21,7 +21,7 @@ function render(t) {
     if (latest.chain?.tx) c.append(link(`${HASHSCAN}/transaction/${latest.chain.tx}`, "Transaction"), " ");
     c.append(link(`${HASHSCAN}/topic/${d.topic}`, `HCS #${latest.seq}`));
   }
-  $("n-decisions").textContent = String(entries.length);
+  $("n-decisions").textContent = String(t.logTotal ?? entries.length);
   $("n-executed").textContent = String(t.decisions.filter((x) => x.verdict === 1 || x.owner === "approved").length);
   $("n-refused").textContent = String(t.decisions.filter((x) => x.verdict === 3 || x.verdict === 2).length);
   // The owner's answer to each held trade, by decision id.

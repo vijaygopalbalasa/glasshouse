@@ -9,6 +9,7 @@ import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { decodeEventLog } from "viem";
 import { readFileSync } from "node:fs";
 import { ROOT, MIRROR, deployment, policyAbi } from "./config.mjs";
+import { assembleMessages, fetchTopicMessages } from "./hcs.mjs";
 
 const portAt = process.argv.indexOf("--port");
 const port = Number((portAt > 0 && process.argv[portAt + 1]) || process.env.PORT || 8787);
@@ -18,15 +19,13 @@ const abi = policyAbi();
 export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
 const TEST_BUYERS = ["0.0.11724541"]; // scripts/buy-signal.mjs runs as this account (keys/buyer.key)
 
-/** The agent's HCS log, newest first, decoded. */
-export async function logEntries(limit = 50) {
-  const r = await fetch(`${MIRROR}/topics/${d.topic}/messages?order=desc&limit=${limit}`);
-  const j = await r.json();
-  return (j.messages ?? []).map((m) => {
-    let body = null;
-    try { body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")); } catch { /* not ours */ }
-    return { seq: m.sequence_number, at: m.consensus_timestamp, body };
-  }).filter((e) => e.body);
+/** The agent's whole HCS log, newest first, chunked messages joined (src/hcs.mjs). Cached for 15 s per instance. */
+let logCache = { at: 0, entries: null };
+export async function logEntries() {
+  if (logCache.entries && Date.now() - logCache.at < 15_000) return logCache.entries;
+  const entries = assembleMessages(await fetchTopicMessages(MIRROR, d.topic));
+  logCache = { at: Date.now(), entries };
+  return entries;
 }
 
 /** Decision events of the policy contract, plus the owner's Approved/Rejected answers to held trades, newest first. */
@@ -78,14 +77,14 @@ app.use(paymentMiddleware({
 }, resourceServer));
 
 app.get("/signal", async (req, res) => {
-  const [latest] = await logEntries(1);
+  const [latest] = await logEntries();
   res.json({ agent: d.agent.id, policy: d.policy, topic: d.topic, signal: latest?.body?.decided ?? null, sawAt: latest?.body?.t ?? null, chain: latest?.body?.chain ?? null, hcsSeq: latest?.seq ?? null });
 });
 
 app.get("/api/track", async (req, res) => {
   try {
-    const [log, decs, earned] = await Promise.all([logEntries(30), decisions(30), earnings(30)]);
-    res.json({ deployment: d, log, decisions: decs, earnings: earned, signalPriceTinybar: SIGNAL_PRICE_TINYBAR });
+    const [log, decs, earned] = await Promise.all([logEntries(), decisions(100), earnings(50)]);
+    res.json({ deployment: d, log: log.slice(0, 100), logTotal: log.length, decisions: decs, earnings: earned, signalPriceTinybar: SIGNAL_PRICE_TINYBAR });
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
