@@ -35,6 +35,8 @@ function render(t) {
     return s;
   };
   $("n-earned").textContent = hbar(t.earnings.reduce((a, e) => a + Number(e.tinybar), 0));
+  const fromTest = t.earnings.filter((e) => e.testBuyer).reduce((a, e) => a + Number(e.tinybar), 0);
+  $("earned-note").textContent = fromTest ? `HBAR paid for its signal, ${hbar(fromTest)} of it by our own test buyer` : "HBAR paid for its signal";
 
   const feed = $("feed");
   if (entries.length) feed.replaceChildren(...entries.map((e) => {

@@ -16,6 +16,7 @@ const d = deployment();
 if (!d) throw new Error("deploy first");
 const abi = policyAbi();
 export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
+const TEST_BUYERS = ["0.0.11724541"]; // scripts/buy-signal.mjs runs as this account (keys/buyer.key)
 
 /** The agent's HCS log, newest first, decoded. */
 export async function logEntries(limit = 50) {
@@ -58,7 +59,8 @@ export async function earnings(limit = 50) {
     const from = (t.transfers ?? []).filter((x) => x.amount < 0 && !/^0\.0\.(\d{1,2}|98|800|801)$/.test(x.account)).map((x) => x.account);
     // Earnings are payments from others: the owner's own top-ups (gas money) and transfers with no payer are not.
     if (!from.length || from.includes(d.owner.id)) return [];
-    return [{ at: t.consensus_timestamp, tinybar: mine.amount, from, tx: t.transaction_id }];
+    // Our own test buyer is marked, so the page never passes a self-payment off as outside demand.
+    return [{ at: t.consensus_timestamp, tinybar: mine.amount, from, tx: t.transaction_id, testBuyer: from.some((a) => TEST_BUYERS.includes(a)) }];
   });
 }
 
