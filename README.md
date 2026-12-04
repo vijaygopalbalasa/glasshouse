@@ -45,19 +45,27 @@ The agent's key can only call `buy` and `sell` on the policy for the owner's fun
 
 Live limits: 1 HBAR per trade, 3 HBAR per UTC day, owner approval above 0.6 HBAR.
 
-Tests: `cd contracts && forge test` (11 tests including a fuzz of the daily cap; 6 of 6 planted bugs caught).
+Tests: `cd contracts && forge test` (11 tests including a fuzz of the daily cap) and `bash mutants.sh`, which plants six
+bugs in the contract one at a time (no daily cap, no per-trade cap, no owner hold, pause ignored, a rejected trade keeps
+its budget, anyone may act as the agent) and checks that the tests fail for each: 6 of 6 caught. Node: `node --test test/*.test.mjs`.
 
 ## What has happened on testnet so far
 
 All of it is on the page and on HashScan. Plainly:
 
 - **The model's own trades.** It weighs the pool's live quote against the mainnet price and the gas a trade costs. From
-  Dec 4 it has repeatedly decided to buy USDC with 0.6 HBAR, each executed; the first two are
+  Dec 4 it has repeatedly decided to buy USDC with 0.5 to 0.6 HBAR, each executed; the first two are
   [0x3cfc976d](https://hashscan.io/testnet/transaction/0x3cfc976d66bc8c255e1e5b83a3a036075e3ed5663573832db002afe58a4de04a) and
   [0xe25a2413](https://hashscan.io/testnet/transaction/0xe25a24137e73d884bfae373aca38aec292ef0529853a6102f81c03c0d696a2de),
   and the page lists every one. Its reason: the testnet pool pays about 2.5 USDC per HBAR, about 50 times the market
-  price, so the edge beats the gas. It sizes each at 0.6 HBAR, the most it can trade without waiting for the owner, and
-  keeps HBAR back for gas. Before Dec 4 it held for every cycle, explaining why each time.
+  price, so the edge beats the gas. It sizes each at or under 0.6 HBAR, the most it can trade without waiting for the
+  owner, and keeps HBAR back for gas. It also held when the trade would not pay for itself (HCS #50: too little treasury
+  left after gas). Before Dec 4 it held for every cycle, explaining why each time.
+  - Read the gas line with care: a buy costs about 0.47 HBAR of gas against a 0.5 to 0.6 HBAR trade. Counted in testnet
+    HBAR that is most of the trade; it pays only because the pool overpays for HBAR in USDC about 50 times, valued at
+    mainnet prices as the mandate says. With a fairly priced pool the same rule would almost never trade.
+  - Two answers were cut off before the thinking-budget fix (Dec 4) and logged as holds (HCS #5, #49); one reason has a
+    stray non-English word (HCS #23). They stay on HCS as logged.
 - **Compromised-agent tests** (decisions injected on purpose, labelled as such on HCS):
   - 5 HBAR: refused on chain, over the per-trade cap.
   - 0.3 HBAR: executed on SaucerSwap.
@@ -65,8 +73,8 @@ All of it is on the page and on HashScan. Plainly:
 - **Selling** has not run live yet. Pause and the caps never block it (Foundry tests). On testnet a sell needs about
   1.6M gas, about 2.9 HBAR, because the SaucerSwap V1 router unwraps WHBAR. That is more than the agent holds for gas now,
   so it says so and holds instead.
-- **The paid signal** has one purchase so far, by our own test buyer key (0.05 HBAR, x402, settled by the x402.org
-  facilitator). The page labels it as ours. No outside buyers yet.
+- **The paid signal** has been bought only by our own test buyer key so far (0.05 HBAR each, x402, settled by the
+  x402.org facilitator). The page labels those payments as ours. No outside buyers yet.
 - **Prices.** The testnet SaucerSwap pool does not track the market (about 2.5 USDC per HBAR against a real price near
   0.05), so no profit figure here means anything on mainnet. On mainnet the same rule, trade only when the edge beats
   the gas, would rarely fire.

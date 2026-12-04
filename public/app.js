@@ -8,8 +8,11 @@ const ACTION = { buy_usdc: "Buy USDC", sell_usdc: "Sell USDC for HBAR", hold: "H
 const hbar = (t) => (Number(t) / 1e8).toLocaleString("en-US", { maximumFractionDigits: 4 });
 const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
 const verdictClass = (v = "") => (v.startsWith("refused") ? "refused" : v.startsWith("held for") ? "held" : "");
+const expandedRuns = new Set(); // runs of holds the reader opened, kept open across the 30 s refresh
+let lastTrack = null;
 
 function render(t) {
+  lastTrack = t;
   const d = t.deployment;
   const entries = t.log.map((e) => ({ ...e.body, seq: e.seq }));
   const latest = entries[0];
@@ -36,10 +39,39 @@ function render(t) {
   };
   $("n-earned").textContent = hbar(t.earnings.reduce((a, e) => a + Number(e.tinybar), 0));
   const fromTest = t.earnings.filter((e) => e.testBuyer).reduce((a, e) => a + Number(e.tinybar), 0);
-  $("earned-note").textContent = fromTest ? `HBAR paid for its signal, ${hbar(fromTest)} of it by our own test buyer` : "HBAR paid for its signal";
+  const total = t.earnings.reduce((a, e) => a + Number(e.tinybar), 0);
+  $("earned-note").textContent = !fromTest ? "HBAR paid for its signal"
+    : fromTest === total ? "HBAR paid for its signal, all of it by our own test buyer: no outside buyers yet"
+    : `HBAR paid for its signal, ${hbar(fromTest)} of it by our own test buyer`;
 
   const feed = $("feed");
-  if (entries.length) feed.replaceChildren(...entries.map((e) => {
+  // Runs of holds (no transaction) fold into one row so trades, refusals and the owner's answers are what a reader sees
+  // first; "Show each" opens the run (every entry stays one click away, and on HCS).
+  const quiet = (e) => e.decided.action === "hold" && !e.chain?.tx;
+  const items = [];
+  for (let i = 0; i < entries.length;) {
+    if (!quiet(entries[i])) { items.push(row(entries[i])); i++; continue; }
+    let j = i;
+    while (j < entries.length && quiet(entries[j])) j++;
+    const run = entries.slice(i, j);
+    const key = run[0].seq;
+    if (run.length < 2 || expandedRuns.has(key)) items.push(...run.map(row));
+    else {
+      const li = el("li", "f-run");
+      const act = el("span", "f-act", `Held ${run.length} times in a row`);
+      act.append(el("span", "f-who", "the model's decisions"));
+      const more = el("button", "f-more", `Show each of the ${run.length}`);
+      more.type = "button";
+      more.addEventListener("click", () => { expandedRuns.add(key); render(lastTrack); });
+      li.append(el("span", "f-time", `${new Date(run[run.length - 1].t).toLocaleString()} to ${new Date(run[0].t).toLocaleString()}`), act,
+        el("span", "f-verdict", "no trade"), el("span", "f-why", `Latest reason: "${run[0].decided.reason}"`), more);
+      items.push(li);
+    }
+    i = j;
+  }
+  if (entries.length) feed.replaceChildren(...items);
+
+  function row(e) {
     const li = el("li");
     // Who decided: the model, or a compromised-agent test injected on purpose (logged as such on HCS).
     const injected = String(e.decided.model ?? "").startsWith("compromised-agent test");
@@ -55,7 +87,7 @@ function render(t) {
     if (e.chain?.rule) links.append(el("span", null, `rule: ${e.chain.rule}`));
     li.append(links);
     return li;
-  }));
+  }
 
   const l = d.limits;
   const box = (k, v) => { const div = el("div"); div.append(el("dt", null, k), el("dd", null, v)); return div; };

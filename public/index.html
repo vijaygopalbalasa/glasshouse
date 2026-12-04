@@ -20,7 +20,7 @@
 <main>
   <section class="hero">
     <h1>An AI trader you can audit</h1>
-    <p class="lead">It trades HBAR on Hedera with its owner's money, inside limits a contract enforces. Every decision, the reason it gave and what the chain did are public, and it sells its signal to other agents.</p>
+    <p class="lead">It trades HBAR on Hedera with its owner's money, inside limits a contract enforces. Every decision, the reason it gave and what the chain did are public, and its latest signal is for sale to other agents over x402.</p>
     <p class="ens">Find it as <a href="https://sepolia.app.ens.domains/glasshouse-agent.eth">glasshouse-agent.eth</a>: its ENS records name its Hedera account, policy contract, decision log and paid endpoint.</p>
     <div class="live" id="live" aria-live="polite">
       <div class="live-row"><span class="live-label">Latest decision</span><span class="live-time" id="live-time">loading</span></div>
@@ -45,7 +45,7 @@
   <section class="rules" id="rules">
     <h2>The rules it cannot break</h2>
     <dl class="limits" id="limits"></dl>
-    <p class="note">The agent's key can only call buy and sell on its policy contract. It cannot withdraw the owner's funds, change these limits, or approve its own large trades. The contract never blocks selling back to HBAR, even when paused.</p>
+    <p class="note">The agent's key can only call buy and sell on its policy contract. It cannot withdraw the owner's funds, change these limits, or approve its own large trades. The contract never blocks selling back to HBAR, even when paused; on testnet a sell costs about 1.6M gas, which the agent itself has to pay, so it sells only when it can afford that.</p>
     <p class="links" id="links"></p>
   </section>
 

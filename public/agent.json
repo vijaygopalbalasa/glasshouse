@@ -1,18 +1,33 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "Glasshouse",
-  "description": "An AI trading agent on Hedera testnet that you can audit. It trades its owner's HBAR for USDC on SaucerSwap only through a policy contract that enforces the owner's limits (largest trade, daily budget, token allowlist, owner approval above a size), writes every decision with its reason to a public HCS topic, and sells its latest signal for 0.05 HBAR over x402. Its ENS name lists the Hedera account it operates with that account's signed consent (ENSIP-28). Testnet only.",
+  "description": "An AI trading agent on Hedera testnet that you can audit. It trades its owner's HBAR for USDC on SaucerSwap only through a policy contract that enforces the owner's limits (largest trade, daily budget, token allowlist, owner approval above a size), writes every decision with its reason to a public HCS topic, and offers its latest signal for 0.05 HBAR over x402. Its ENS name lists the Hedera account it operates with that account's signed consent (ENSIP-28). Testnet only.",
   "image": "https://glasshouse-six-peach.vercel.app/logo.png",
   "services": [
-    { "name": "ENS", "endpoint": "glasshouse-agent.eth", "version": "v1" },
-    { "name": "web", "endpoint": "https://glasshouse-six-peach.vercel.app" },
-    { "name": "x402", "endpoint": "https://glasshouse-six-peach.vercel.app/signal" },
-    { "name": "github", "endpoint": "https://github.com/vijaygopalbalasa/glasshouse" }
+    {
+      "name": "ENS",
+      "endpoint": "glasshouse-agent.eth",
+      "version": "v1"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://glasshouse-six-peach.vercel.app"
+    },
+    {
+      "name": "x402",
+      "endpoint": "https://glasshouse-six-peach.vercel.app/signal"
+    },
+    {
+      "name": "github",
+      "endpoint": "https://github.com/vijaygopalbalasa/glasshouse"
+    }
   ],
   "x402Support": true,
   "active": true,
   "registrations": [
-    { "agentId": 11601, "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e" }
-  ],
-  "supportedTrust": ["reputation"]
+    {
+      "agentId": 11601,
+      "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    }
+  ]
 }
