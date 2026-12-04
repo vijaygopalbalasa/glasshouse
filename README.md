@@ -73,16 +73,28 @@ All of it is on the page and on HashScan. Plainly:
 
 ## Find it by name, pay it, read the signal
 
-`glasshouse-agent.eth` carries ENSIP-26 style agent records: `agent-context`, `agent-endpoint[x402]`, `agent-payment[x402]`
-and `network.hedera.account`. The buyer script knows only the name:
+The agent's identity is `glasshouse-agent.eth` on Sepolia (ENSv2). Its name is how other agents find it, verify it and pay it:
+
+| What the name says | Standard | Proof |
+|---|---|---|
+| What the agent is and how to reach it: `agent-context`, `agent-endpoint[web]`, `agent-endpoint[x402]` | ENSIP-26 | read live on the site |
+| The Hedera account it operates, listed under `accounts[296]`, with that account's own EIP-712 signature consenting to be listed (`accounts[296][0xe1b2...]`) | ENSIP-28 | consent tx [0x6ea7370b](https://sepolia.etherscan.io/tx/0x6ea7370b489326442b486eb5980d0623ac95929f40ea688958e6de3e48f54680); the site recovers the signer live |
+| It wants to be paid in native HBAR on Hedera testnet (`payment-preference`) | ENSIP-31 | read live on the site |
+| Its entry in the official ERC-8004 identity registry on Sepolia (agent 11601), linked from the name with `agent-registration[<registry>][11601]` | ENSIP-25 | [0x195a04b2](https://sepolia.etherscan.io/tx/0x195a04b21c33424d8d5e1bbdb4d54db0040e1ece17855980b5e3173f2b6555a2); registration file at `/agent.json` |
+| `agent-status`: its latest on-chain decision, written by the agent's own key, which the owner allowed to set that one record and nothing else (ENSv2 record-scoped roles) | ENSv2 access control | grant [0x60dd8218](https://sepolia.etherscan.io/tx/0x60dd8218173061314207183226365126062ff434eb54d604f39d81c76f58f3a8); the same key is refused on `url`, `description`, `agent-context`, `addr` and `accounts[296]` (simulated) |
+
+Check any name live on the site ("Check it by name before you pay"): the page reads the records from Sepolia and runs the
+buyer's checks, including the endpoint's live x402 quote. The buyer script knows only the name:
 
 ```
-node scripts/buy-signal.mjs glasshouse-agent.eth
+node scripts/buy-signal.mjs glasshouse-agent.eth      # DRY_RUN=1 runs every check and stops before paying
 ```
 
-It resolves the endpoint and the Hedera account through the Sepolia Universal Resolver, and the payment scheme is wrapped
-so it signs nothing unless the network is `hedera:testnet`, the payee is the account the name vouches for, and the price is
-at most 0.05 HBAR.
+It refuses to pay unless: the name publishes an https x402 endpoint; the quote pays the Hedera account the name vouches for;
+that account is listed under ENSIP-28 with a valid, unexpired consent signature; the name's ENSIP-31 preference includes
+native HBAR on Hedera; the network is `hedera:testnet`; and the price is at most 0.05 HBAR. The payment scheme itself and
+the x402 client's spend controls enforce the payee, network and cap again at signing time. ENS reads run with CCIP-Read
+off. The agent updates `agent-status` after each decision that reaches the chain.
 
 ## Run it
 
