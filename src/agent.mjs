@@ -48,8 +48,10 @@ async function headlines() {
   } catch { return []; }
 }
 
-// A buy or sell on the policy measured about 190k to 230k gas on Hedera testnet; 260k is the planning figure.
+// Measured on Hedera testnet: a buy uses about 190k to 230k gas (260k planned); a sell needs about 1.6M, because the
+// SaucerSwap V1 router unwraps WHBAR and the contract approves the HTS token (1.75M planned).
 const TRADE_GAS = 260_000n;
+const SELL_GAS = 1_750_000n;
 
 async function treasury() {
   const [wei, usdc, limits, spent, gasPrice, agentWei, [, usdcFor1], [, hbarFor1]] = await Promise.all([
@@ -66,7 +68,7 @@ async function treasury() {
   return { hbar: Number(wei) / 1e18, usdc: Number(usdc) / 10 ** USDC.decimals,
     limits: { maxTradeHbar: hb(limits[0]), dailyCapHbar: hb(limits[1]), approvalAboveHbar: hb(limits[2]), spentTodayHbar: hb(spent) },
     pool: { usdcPerHbar: Number(usdcFor1) / 10 ** USDC.decimals, hbarPerUsdc: hb(hbarFor1) },
-    gasHbarPerTrade: Number(gasPrice * TRADE_GAS) / 1e18, agentGasHbar: Number(agentWei) / 1e18 };
+    gasHbarPerTrade: Number(gasPrice * TRADE_GAS) / 1e18, gasHbarPerSell: Number(gasPrice * SELL_GAS) / 1e18, agentGasHbar: Number(agentWei) / 1e18 };
 }
 
 async function think(state) {
@@ -107,7 +109,12 @@ async function act(dec) {
     fn = "sell"; callArgs = [USDC.evm, units, (amountIn * 95n) / 100n, deadline, reasonHash];
   }
   // Hedera charges most of the gas limit, so the limit is the estimate plus a small margin, at the exact gas price.
-  const [gas, gasPrice] = await Promise.all([pub.estimateContractGas({ address: d.policy, abi, functionName: fn, args: callArgs, account: agent.address }), pub.getGasPrice()]);
+  // If the agent cannot pay for the planned gas, it skips (and says so) instead of sending a call that cannot be paid for.
+  const gasPrice = await pub.getGasPrice();
+  const planned = (fn === "sell" ? SELL_GAS : TRADE_GAS) * gasPrice;
+  const own = await pub.getBalance({ address: agent.address });
+  if (own < planned) return { verdict: `skipped: the agent has ${Number(own) / 1e18} HBAR, less than the ${Number(planned) / 1e18} HBAR of gas a ${fn} needs`, reasonHash };
+  const gas = await pub.estimateContractGas({ address: d.policy, abi, functionName: fn, args: callArgs, account: agent.address });
   const tx = await wallet.writeContract({ address: d.policy, abi, functionName: fn, args: callArgs, gas: (gas * 115n) / 100n, maxFeePerGas: gasPrice, maxPriorityFeePerGas: 0n });
   const rc = await pub.waitForTransactionReceipt({ hash: tx });
   const ev = parseEventLogs({ abi, logs: rc.logs, eventName: "Decision" })[0];
@@ -129,7 +136,7 @@ async function cycle() {
   if (dry) { console.log(buildPrompt(state)); console.log(JSON.stringify(dec, null, 2)); return null; }
   const result = dec.action === "hold" ? { verdict: "held position (no trade)" } : await act(dec);
   history.push({ action: dec.action, amountHbar: dec.amountHbar, verdict: result.verdict });
-  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), pool: t.pool, gasHbarPerTrade: t.gasHbarPerTrade, ...(say ? { message: say } : {}) },
+  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), pool: t.pool, gasHbarPerTrade: t.gasHbarPerTrade, gasHbarPerSell: t.gasHbarPerSell, ...(say ? { message: say } : {}) },
     decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: dec.injected ? "compromised-agent test (no model)" : MODEL }, chain: result };
   const seq = await log(entry);
   console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);

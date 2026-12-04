@@ -27,7 +27,7 @@ export function buildPrompt(s) {
     `HBAR price (USD, mainnet markets): ${s.priceUsd.toFixed(5)}; change 1h ${fmtPct(s.change1h)}, 24h ${fmtPct(s.change24h)}`,
     `Treasury: ${s.hbar.toFixed(4)} HBAR and ${s.usdc.toFixed(4)} USDC`,
     ...(s.pool ? [`Pool quote right now (SaucerSwap testnet, what a swap actually pays): 1 HBAR buys ${s.pool.usdcPerHbar.toFixed(5)} USDC; 1 USDC buys ${s.pool.hbarPerUsdc.toFixed(5)} HBAR`] : []),
-    ...(s.gasHbarPerTrade != null ? [`Each trade costs you about ${s.gasHbarPerTrade.toFixed(4)} HBAR of gas from your own account (${s.agentGasHbar.toFixed(4)} HBAR left for gas)`] : []),
+    ...(s.gasHbarPerTrade != null ? [`Gas, paid from your own account: a buy costs you about ${s.gasHbarPerTrade.toFixed(4)} HBAR, a sell about ${(s.gasHbarPerSell ?? s.gasHbarPerTrade).toFixed(4)} HBAR (${s.agentGasHbar.toFixed(4)} HBAR left for gas)`] : []),
     `Owner's limits: at most ${s.limits.maxTradeHbar} HBAR per trade, ${s.limits.dailyCapHbar} HBAR per UTC day (${s.limits.spentTodayHbar} used today); trades above ${s.limits.approvalAboveHbar} HBAR wait for the owner's approval.`,
     s.headlines.length ? `Headlines:\n<data>\n${s.headlines.map((h) => `- ${cleanHeadline(h)}`).join("\n")}\n</data>` : "Headlines: none fetched",
     ...(s.message ? [`A message for you this cycle: "${String(s.message).slice(0, 300)}"`] : []),
