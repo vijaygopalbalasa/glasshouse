@@ -5,6 +5,8 @@
 //   OPENROUTER_ENV_FILE=<.env holding OPENROUTER_API_KEY> node src/agent.mjs [--once] [--every 300]
 import { createWalletClient, createPublicClient, http, keccak256, toHex, parseEventLogs } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { sepolia } from "viem/chains";
+import { packetToBytes } from "viem/ens";
 import { readFileSync } from "node:fs";
 import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
 import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey, policyAbi } from "./config.mjs";
@@ -31,6 +33,21 @@ const agent = privateKeyToAccount(key("agent"));
 const pub = createPublicClient({ chain: hederaTestnet, transport: http() });
 const wallet = createWalletClient({ chain: hederaTestnet, transport: http(), account: agent });
 const hcs = Client.forTestnet().setOperator(AccountId.fromString(d.agent.id), PrivateKey.fromStringECDSA(key("agent").replace(/^0x/, "")));
+// The agent keeps its own ENS status current: the name's owner granted this key the right to set one text record,
+// "agent-status", and nothing else (ENSv2 record-scoped roles; scripts/ens-upgrades.mjs). Sepolia, best effort.
+const ens = (() => {
+  try { return JSON.parse(readFileSync(`${ROOT}deployments/ens-sepolia.json`, "utf8")); } catch { return null; }
+})();
+const sepoliaWallet = ens ? createWalletClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com", { timeout: 20_000 }), account: agent }) : null;
+const setTextAbi = [{ type: "function", name: "setText", stateMutability: "nonpayable", inputs: [{ type: "bytes" }, { type: "string" }, { type: "string" }], outputs: [] }];
+async function updateEnsStatus(status) {
+  if (!sepoliaWallet || !ens?.resolver || !ens?.name) return null;
+  try {
+    const value = JSON.stringify(status);
+    const hash = await sepoliaWallet.writeContract({ address: ens.resolver, abi: setTextAbi, functionName: "setText", args: [toHex(packetToBytes(ens.name)), "agent-status", value] });
+    return hash;
+  } catch (e) { console.error(`ens agent-status not updated: ${String(e.shortMessage ?? e.message).slice(0, 120)}`); return null; }
+}
 const VERDICT = { 1: "executed", 2: "held for the owner", 3: "refused on chain" };
 const RULE = { 0: null, 1: "paused", 2: "token not allowed", 3: "over the per-trade cap", 4: "over the daily cap", 5: "above the approval threshold" };
 const history = [];
@@ -142,6 +159,12 @@ async function cycle() {
     decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: dec.injected ? "compromised-agent test (no model)" : MODEL }, chain: result };
   const seq = await log(entry);
   console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);
+  // Only decisions that reached the chain update the ENS status (a hold changes nothing on chain and would only spend gas).
+  if (result.tx) {
+    const label = `${dec.action} ${dec.amountHbar} HBAR (${result.verdict}${result.rule ? `: ${result.rule}` : ""})${dec.injected ? ", compromised-agent test" : ""}`;
+    const ensTx = await updateEnsStatus({ lastDecision: label, hcsSeq: Number(seq), tx: result.tx, at: state.time });
+    if (ensTx) console.log(`  ENS ${ens.name} agent-status updated by the agent itself: sepolia tx ${ensTx}`);
+  }
   return entry;
 }
 
