@@ -10,7 +10,8 @@ import { PrivateKey } from "@hiero-ledger/sdk";
 import { privateKeyToAccount } from "viem/accounts";
 import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
-import { key, accountIdOf } from "../src/config.mjs";
+import { key, accountIdOf, hederaTestnet, MIRROR } from "../src/config.mjs";
+import { verifiedAccounts, readData, parsePaymentPreference, interopChainId } from "../src/ensip28.mjs";
 
 const target = process.argv[2] ?? "glasshouse-agent.eth";
 const ens = createPublicClient({
@@ -20,12 +21,41 @@ const ens = createPublicClient({
 
 const MAX_TINYBAR = 5_000_000n; // never pay more than 0.05 HBAR for a signal
 
-let url = target, vouched = null;
+const ok = (msg) => console.log(`  PASS  ${msg}`);
+const hedera = createPublicClient({ chain: hederaTestnet, transport: http() });
+const evmOf = async (id) => {
+  const r = await fetch(`${MIRROR}/accounts/${id}`);
+  if (!r.ok) throw new Error(`mirror node does not know account ${id}`);
+  return (await r.json()).evm_address;
+};
+
+let url = target, vouched = null, consented = null, payeeEvm = null;
 if (target.endsWith(".eth")) {
+  console.log(`checking ${target} on Sepolia ENSv2 before paying anything`);
   url = await ens.getEnsText({ name: target, key: "agent-endpoint[x402]" });
   vouched = await ens.getEnsText({ name: target, key: "network.hedera.account" });
   if (!url || !vouched) throw new Error(`${target} has no agent-endpoint[x402] or network.hedera.account record`);
-  console.log(`${target} -> endpoint ${url}, pays Hedera account ${vouched}`);
+  ok(`ENS text agent-endpoint[x402] = ${url}`);
+  ok(`ENS text network.hedera.account = ${vouched}`);
+
+  // ENSIP-28: the account that gets paid must be listed by the name AND have signed its consent, unexpired.
+  const accounts = await verifiedAccounts({
+    client: ens, name: target, accountChainId: 296,
+    hasCode: async (a) => ((await hedera.getCode({ address: a })) ?? "0x") !== "0x",
+    verify1271: (td, signature) => hedera.verifyTypedData({ address: td.message.account, ...td, signature }),
+  });
+  for (const a of accounts) {
+    if (!a.ok) throw new Error(`refusing to pay: ${target} lists ${a.account} on chain 296 but its consent is invalid (${a.reason})`);
+    ok(`ENSIP-28 ${a.account} is listed by ${target} and signed its consent (${a.method}), valid until ${new Date(a.expiresAt * 1000).toISOString()}`);
+  }
+  if (!accounts.length) throw new Error(`refusing to pay: ${target} lists no accounts on chain 296 (ENSIP-28)`);
+  consented = new Set(accounts.map((a) => a.account.toLowerCase()));
+
+  // ENSIP-31: the name must say it accepts native HBAR on Hedera testnet (eip155:296).
+  const prefs = parsePaymentPreference(await readData(ens, target, "payment-preference"));
+  if (!prefs) throw new Error(`refusing to pay: ${target} has a malformed payment-preference record`);
+  if (!prefs.includes(interopChainId(296))) throw new Error(`refusing to pay: ${target} does not list native HBAR on Hedera testnet in payment-preference`);
+  ok(`ENSIP-31 payment-preference lists native HBAR on Hedera testnet (eip155:296): ${prefs.join(" ")}`);
 }
 
 if (!/^https:\/\//.test(url) && !/^http:\/\/localhost[:/]/.test(url)) throw new Error(`refusing a non-https endpoint: ${url}`);
@@ -35,6 +65,17 @@ const quote = JSON.parse(Buffer.from(first.headers.get("payment-required") ?? ""
 const payTo = quote.accepts?.[0]?.payTo;
 console.log(`quote: ${Number(quote.accepts?.[0]?.amount ?? 0) / 1e8} HBAR to ${payTo} on ${quote.accepts?.[0]?.network}`);
 if (vouched && payTo !== vouched) throw new Error(`refusing to pay: the quote pays ${payTo}, but ${target} vouches for ${vouched}`);
+if (vouched) ok(`the quote pays ${payTo}, the Hedera account ${target} vouches for`);
+if (consented) {
+  const payToEvm = await evmOf(payTo);
+  payeeEvm = payToEvm;
+  if (!consented.has(payToEvm.toLowerCase())) throw new Error(`refusing to pay: ${payTo} (${payToEvm}) is not an account ${target} lists with a valid signed consent`);
+  ok(`the quote's payee ${payTo} = ${payToEvm}, which is one of the consented accounts`);
+}
+if (quote.accepts?.[0]?.network === "hedera:testnet") ok("network is hedera:testnet");
+if (BigInt(quote.accepts?.[0]?.amount ?? 0) <= MAX_TINYBAR) ok(`price is within the cap of ${Number(MAX_TINYBAR) / 1e8} HBAR`);
+
+if (process.env.DRY_RUN) { console.log("DRY_RUN: every check passed, not paying"); process.exit(0); }
 
 const buyerEvm = privateKeyToAccount(key("buyer")).address;
 const buyerId = await accountIdOf(buyerEvm);
@@ -47,6 +88,7 @@ const guarded = Object.create(inner);
 guarded.createPaymentPayload = (version, req, ctx) => {
   if (req.network !== "hedera:testnet") throw new Error(`refusing to pay on ${req.network}`);
   if (vouched && req.payTo !== vouched) throw new Error(`refusing to pay ${req.payTo}: ${target} vouches for ${vouched}`);
+  if (consented && !consented.has((payeeEvm ?? "").toLowerCase())) throw new Error(`refusing to pay ${req.payTo}: not an ENSIP-28 consented account of ${target}`);
   if (BigInt(req.amount) > MAX_TINYBAR) throw new Error(`refusing to pay ${req.amount} tinybar, more than ${MAX_TINYBAR}`);
   return inner.createPaymentPayload(version, req, ctx);
 };

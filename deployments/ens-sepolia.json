@@ -61,7 +61,7 @@
   "registeredAt": "2026-12-03T20:06:04.479Z",
   "verified": {
     "ok": true,
-    "at": "2026-12-03T20:06:34.613Z",
+    "at": "2026-12-04T10:25:24.611Z",
     "resolved": {
       "glasshouse-agent.eth": {
         "text": {
@@ -102,5 +102,46 @@
   "links": {
     "app": "https://sepolia.app.ens.domains/glasshouse-agent.eth",
     "explorer": "https://sepolia.explorer.ens.domains/glasshouse-agent.eth"
+  },
+  "ensip28": {
+    "key": "accounts[296]",
+    "proofKey": "accounts[296][0xe1b2c4b28bc97255866fcee805aa804f77bb0acb]",
+    "account": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+    "expiresAt": 1827915691,
+    "expiresAtIso": "2027-12-04T10:21:31.000Z",
+    "tx": "0x6ea7370b489326442b486eb5980d0623ac95929f40ea688958e6de3e48f54680",
+    "verified": true
+  },
+  "eac": {
+    "fundTx": "0xfc9374a3aef5ade436d20fbd10d50e006dd9c80cb03e36deaef245ad4ac9c44f",
+    "grantTx": "0x60dd8218173061314207183226365126062ff434eb54d604f39d81c76f58f3a8",
+    "role": "ROLE_SET_TEXT (1<<4)",
+    "resource": "0xc92545da9d0cb787ea661b520ea7cccb135531670cfe99b94d301e8e673dba27",
+    "record": "agent-status",
+    "agent": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+    "setStatusTx": "0x5651ea88d2bd42aab7ea58c24330407b6e0c697d2ed415a487384d565b97cfff",
+    "status": {
+      "lastDecision": "buy_usdc (executed)",
+      "hcsSeq": 53,
+      "at": "2026-12-04T10:15:29.000Z"
+    },
+    "refusedWhenAgentTried": {
+      "setText url": "EACUnauthorizedAccountRoles (the agent lacks the role for this record)",
+      "setText description": "EACUnauthorizedAccountRoles (the agent lacks the role for this record)",
+      "setText agent-context": "EACUnauthorizedAccountRoles (the agent lacks the role for this record)",
+      "setAddress 60": "EACUnauthorizedAccountRoles (the agent lacks the role for this record)",
+      "setData accounts[296]": "EACUnauthorizedAccountRoles (the agent lacks the role for this record)"
+    },
+    "verified": true
+  },
+  "ensip25": {
+    "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "registryErc7930": "0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e",
+    "agentId": "11601",
+    "agentURI": "https://glasshouse-six-peach.vercel.app",
+    "textKey": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11601]",
+    "registerTx": "0x46966de1191942d4c63877dc314cdc664c015dcffe2da1d0a5d01114fa70d602",
+    "recordTx": "0x195a04b21c33424d8d5e1bbdb4d54db0040e1ece17855980b5e3173f2b6555a2",
+    "verified": true
   }
 }
