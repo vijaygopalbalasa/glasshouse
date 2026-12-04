@@ -60,14 +60,14 @@
   },
   "registeredAt": "2026-12-03T20:06:04.479Z",
   "verified": {
-    "ok": true,
-    "at": "2026-12-04T10:25:24.611Z",
+    "ok": false,
+    "at": "2026-12-04T10:33:08.618Z",
     "resolved": {
       "glasshouse-agent.eth": {
         "text": {
           "description": "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
           "url": "https://glasshouse-six-peach.vercel.app",
-          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app\n- ERC-8004: agent 11601 on eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e (record agent-registration[...][11601])\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)\n- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet\n- Status: agent-status, kept by the agent's own key (it may set only that record)",
           "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
           "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
           "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
@@ -138,10 +138,12 @@
     "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
     "registryErc7930": "0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e",
     "agentId": "11601",
-    "agentURI": "https://glasshouse-six-peach.vercel.app",
+    "agentURI": "https://glasshouse-six-peach.vercel.app/agent.json",
     "textKey": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11601]",
     "registerTx": "0x46966de1191942d4c63877dc314cdc664c015dcffe2da1d0a5d01114fa70d602",
     "recordTx": "0x195a04b21c33424d8d5e1bbdb4d54db0040e1ece17855980b5e3173f2b6555a2",
-    "verified": true
-  }
+    "verified": true,
+    "setAgentUriTx": "0xdfa755d9cb40eae0d3cce7d66c6a5aa570626238b95ca2ab63896b678d3c0f50"
+  },
+  "agentContextTx": "0xe513e26d265488e1fdda20c32a6d910df4bec017beefc496f681e1ab68d558bd"
 }

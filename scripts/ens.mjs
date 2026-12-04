@@ -18,6 +18,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { normalize, packetToBytes } from "viem/ens";
 import { ROOT, key } from "../src/config.mjs";
+import { agentContext } from "../src/agent-context.mjs";
 
 const RPC = process.env.SEPOLIA_RPC ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const OUT = `${ROOT}deployments/ens-sepolia.json`;
@@ -79,19 +80,9 @@ function interopChainId(chainId) {
   return `0x0001${"0000"}${(refHex.length / 2).toString(16).padStart(2, "0")}${refHex}00`;
 }
 
-function records(name, d) {
+function records(name, d, reg) {
   const hedera = 296; // Hedera testnet EVM chain id
-  const context = [
-    `# Glasshouse trading agent`,
-    ``,
-    `I trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.`,
-    ``,
-    `- Hedera account: ${d.agent.id} (${d.agent.evm})`,
-    `- Policy contract: ${d.policyId} (${d.policy})`,
-    `- Decision log (HCS topic): ${d.topic}`,
-    `- Paid signal: GET ${SITE}/signal, x402, 0.05 HBAR, hedera:testnet`,
-    `- Track record: ${SITE}`,
-  ].join("\n");
+  const context = agentContext(d, SITE, reg);
   const payment = JSON.stringify({ protocol: "x402", network: d.network, asset: "HBAR", amount: "0.05", payTo: d.agent.id, resource: `${SITE}/signal` });
   const text = {
     description: "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
@@ -207,7 +198,7 @@ async function main() {
   const agentAddr = getAddress(d.agent.evm);
   const call = (fn, args) => encodeFunctionData({ abi: resolverAbi, functionName: fn, args });
   const calls = [];
-  const planned = { [name]: records(name, d), [subName]: records(subName, d) };
+  const planned = { [name]: records(name, d, state.ensip25), [subName]: records(subName, d, state.ensip25) };
   planned[subName].text.description = "Trader sub-agent of the Glasshouse agent: same limits, same decision log";
   const preference = concatHex([interopChainId(296)]); // ENSIP-31: native HBAR on Hedera testnet (chain 296)
   for (const [n, r] of Object.entries(planned)) {

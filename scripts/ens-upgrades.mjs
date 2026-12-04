@@ -15,6 +15,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { packetToBytes } from "viem/ens";
 import { ROOT, key, MIRROR } from "../src/config.mjs";
+import { agentContext } from "../src/agent-context.mjs";
 import {
   signConsent, encodeProof, encodeAccounts, accountsKey, proofKey, verifiedAccounts, readData, interopAddress, SEPOLIA, TWO_YEARS,
 } from "../src/ensip28.mjs";
@@ -195,8 +196,26 @@ async function registry(state) {
   save(state);
 }
 
-const steps = { consent, delegate, registry };
-const want = process.argv[2] ? [process.argv[2]] : Object.keys(steps);
+// Point the ERC-8004 entry at the live registration file, and refresh agent-context so it references everything.
+async function link(state) {
+  const owner = acct("owner");
+  const uri = `${SITE}/agent.json`;
+  const id = BigInt(state.ensip25.agentId);
+  const { hash: uriTx } = await send("ERC-8004 setAgentURI", owner, { address: REGISTRY_8004, abi: parseAbi(["function setAgentURI(uint256 agentId, string newURI)"]), functionName: "setAgentURI", args: [id, uri] });
+  const got = await until("tokenURI", async () => (await fresh().readContract({ address: REGISTRY_8004, abi: registryAbi, functionName: "tokenURI", args: [id] })) === uri || null);
+  console.log(`  tokenURI(${id}) = ${uri}`);
+  const d = JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8"));
+  const ctx = agentContext(d, SITE, state.ensip25);
+  const { hash: ctxTx } = await send("agent-context", owner, { address: state.resolver, abi: resolverAbi, functionName: "setText", args: [dns(state.name), "agent-context", ctx] });
+  await until("agent-context", async () => (await fresh().getEnsText({ name: state.name, key: "agent-context" })) === ctx || null);
+  console.log(`  agent-context now ${ctx.split("\n").length} lines:\n${ctx}`);
+  state.ensip25 = { ...state.ensip25, agentURI: uri, setAgentUriTx: uriTx };
+  state.agentContextTx = ctxTx;
+  save(state);
+}
+
+const steps = { consent, delegate, registry, link };
+const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link"];
 for (const w of want) {
   if (!steps[w]) { console.error(`unknown step ${w}`); process.exit(1); }
   console.log(`\n== ${w}`);
