@@ -50,7 +50,10 @@ guarded.createPaymentPayload = (version, req, ctx) => {
   if (BigInt(req.amount) > MAX_TINYBAR) throw new Error(`refusing to pay ${req.amount} tinybar, more than ${MAX_TINYBAR}`);
   return inner.createPaymentPayload(version, req, ctx);
 };
-const pay = wrapFetchWithPayment(fetch, new x402Client().register("hedera:testnet", guarded));
+const client = new x402Client().register("hedera:testnet", guarded);
+// The x402 client's own spend controls allow only HBAR (asset 0.0.0) on hedera:testnet, capped per payment as well.
+client.setSpendControls({ allowedAssets: [{ network: "hedera:testnet", asset: "0.0.0", maxAmountPerPayment: MAX_TINYBAR.toString() }] });
+const pay = wrapFetchWithPayment(fetch, client);
 const res = await pay(url);
 const receipt = res.headers.get("payment-response");
 console.log(`paid from ${buyerId}: HTTP ${res.status}${receipt ? `, settlement ${JSON.parse(Buffer.from(receipt, "base64").toString()).transaction ?? "recorded"}` : ""}`);
