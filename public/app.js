@@ -70,3 +70,49 @@ async function load() {
 }
 load();
 setInterval(load, 30_000);
+
+// ---------- check an agent by its ENS name (records read live from Sepolia by /api/ens; the quote read here) ----------
+async function checkName(name) {
+  const list = $("checks");
+  list.replaceChildren(el("li", "check pending", `Reading ${name} from Sepolia`));
+  let r;
+  try {
+    const res = await fetch(`/api/ens?name=${encodeURIComponent(name)}`);
+    r = await res.json();
+    if (!res.ok) throw new Error(r.error ?? `HTTP ${res.status}`);
+  } catch (e) { list.replaceChildren(el("li", "check fail", e.message)); return; }
+  const items = [];
+  const add = (pass, label, detail) => {
+    const li = el("li", `check ${pass ? "pass" : "fail"}`);
+    li.append(el("span", "check-mark", pass ? "Pass" : "Fail"), el("span", "check-label", label));
+    if (detail) li.append(el("span", "check-detail", detail));
+    items.push(li);
+  };
+  const rec = r.records ?? {};
+  const vouched = rec["network.hedera.account"];
+  add(!!r.endpoint && /^https:\/\//.test(r.endpoint), "Publishes a paid endpoint (agent-endpoint[x402], ENSIP-26)", r.endpoint ?? "no agent-endpoint[x402] record");
+  add(!!vouched, "Vouches for a Hedera account (network.hedera.account)", vouched ?? "no network.hedera.account record");
+  if (!r.accounts?.length) add(false, "Lists the accounts it operates, each with its own signed consent (ENSIP-28)", "no accounts listed for Hedera (chain 296)");
+  for (const a of r.accounts ?? []) {
+    add(a.consent.valid, `Account ${a.hederaId ?? a.evm} signed its own consent to be listed (ENSIP-28)`,
+      a.consent.valid ? `recovered signer ${a.consent.signer}, valid until ${String(a.consent.expiresAt).slice(0, 10)}` : a.consent.reason);
+  }
+  const pref = r.paymentPreference ?? {};
+  add(!!pref.acceptsHbarOnHedera, "Says it accepts HBAR on Hedera (payment-preference, ENSIP-31)", pref.raw && pref.raw !== "0x" ? pref.raw : "no payment-preference record");
+  if (r.endpoint && /^https:\/\//.test(r.endpoint)) {
+    try {
+      const q = await fetch(r.endpoint);
+      const header = q.headers.get("payment-required");
+      const acc = header ? JSON.parse(atob(header))?.accepts?.[0] : null;
+      if (!acc) add(false, "The endpoint's live x402 quote", `HTTP ${q.status} and no quote this page can read`);
+      else {
+        const consented = (r.accounts ?? []).filter((a) => a.consent.valid).map((a) => a.hederaId);
+        add(acc.payTo === vouched && consented.includes(acc.payTo), `The live quote pays ${acc.payTo}, the vouched and consented account`, `${Number(acc.amount) / 1e8} HBAR on ${acc.network}`);
+      }
+    } catch { add(false, "The endpoint's live x402 quote", "this page could not read it; the endpoint may not allow reads from other sites"); }
+  }
+  if (r.agentStatus) add(true, "Status the agent keeps on its own name (agent-status)", JSON.stringify(r.agentStatus));
+  list.replaceChildren(...items);
+}
+$("find-form").addEventListener("submit", (e) => { e.preventDefault(); checkName($("find-name").value.trim().toLowerCase()); });
+checkName($("find-name").value.trim().toLowerCase());

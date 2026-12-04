@@ -10,6 +10,7 @@ import { decodeEventLog } from "viem";
 import { readFileSync } from "node:fs";
 import { ROOT, MIRROR, deployment, policyAbi } from "./config.mjs";
 import { assembleMessages, fetchTopicMessages } from "./hcs.mjs";
+import { verifyAgentName } from "./ens.mjs";
 
 const portAt = process.argv.indexOf("--port");
 const port = Number((portAt > 0 && process.argv[portAt + 1]) || process.env.PORT || 8787);
@@ -86,6 +87,23 @@ app.get("/api/track", async (req, res) => {
     const [log, decs, earned] = await Promise.all([logEntries(), decisions(100), earnings(50)]);
     res.json({ deployment: d, log: log.slice(0, 100), logTotal: log.length, decisions: decs, earnings: earned, signalPriceTinybar: SIGNAL_PRICE_TINYBAR });
   } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+// Find an agent by its ENS name and verify it, live from Sepolia (src/ens.mjs): the same reads the buyer makes before
+// it pays. Only ENS and Hedera reads happen here; the endpoint's x402 quote is fetched by the visitor's browser.
+const ENS_NAME = /^(?=.{3,100}$)[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/;
+const ensCache = new Map();
+app.get("/api/ens", async (req, res) => {
+  const name = String(req.query.name ?? "").trim().toLowerCase();
+  if (!ENS_NAME.test(name)) return res.status(400).json({ error: "give an ENS name such as glasshouse-agent.eth (letters, digits, hyphens, ending in .eth)" });
+  const hit = ensCache.get(name);
+  if (hit && Date.now() - hit.at < 30_000) return res.json(hit.result);
+  try {
+    const result = await verifyAgentName(name);
+    ensCache.set(name, { at: Date.now(), result });
+    if (ensCache.size > 200) ensCache.delete(ensCache.keys().next().value);
+    res.json(result);
+  } catch (e) { res.status(502).json({ error: `could not read ${name} from Sepolia just now: ${String(e.shortMessage ?? e.message).slice(0, 160)}` }); }
 });
 
 // Locally the server also serves the page; on Vercel public/ is served as static files.

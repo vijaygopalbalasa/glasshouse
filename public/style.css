@@ -31,7 +31,22 @@ h1 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: -
 .n.is-refused { color: var(--refuse); }
 .l { color: var(--muted); font-size: 15px; }
 h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; font-size: clamp(32px, 3.6vw, 52px); }
-.record, .rules, .buy { padding: 110px 0 0; }
+.record, .rules, .find, .buy { padding: 110px 0 0; }
+.find > p { max-width: 62ch; margin: 0; }
+.find-form { display: flex; gap: 10px; margin: 26px 0 0; max-width: 560px; }
+.find-form input { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.find-form input:focus-visible, .find-form button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.find-form button { font: inherit; font-weight: 600; padding: 12px 22px; border: 0; border-radius: 6px; background: var(--ink); color: var(--bg); cursor: pointer; }
+.find-form button:hover { background: var(--accent); }
+.checks { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+.check { background: var(--surface); border-radius: 6px; padding: 14px 18px; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 2px 14px; }
+.check.pending { display: block; color: var(--muted); }
+.check-mark { grid-row: 1 / span 2; font-weight: 600; font-size: 15px; }
+.check.pass .check-mark { color: var(--accent); }
+.check.fail .check-mark { color: var(--refuse); }
+.check.fail:not(:has(.check-mark)) { display: block; color: var(--refuse); }
+.check-label { font-weight: 500; }
+.check-detail { grid-column: 2; color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
 .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .feed li { background: var(--surface); padding: 22px 24px; border-radius: 6px; display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 8px 28px; align-items: baseline; }
 .feed .empty { display: block; color: var(--muted); }

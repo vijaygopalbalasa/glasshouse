@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <a class="mark" href="./">Glasshouse</a>
-  <nav><a href="#record">Track record</a><a href="#rules">The rules</a><a href="#buy">Buy a signal</a><a href="https://github.com/vijaygopalbalasa/glasshouse">Code</a></nav>
+  <nav><a href="#record">Track record</a><a href="#rules">The rules</a><a href="#find">Check by name</a><a href="#buy">Buy a signal</a><a href="https://github.com/vijaygopalbalasa/glasshouse">Code</a></nav>
 </header>
 
 <main>
@@ -47,6 +47,13 @@
     <dl class="limits" id="limits"></dl>
     <p class="note">The agent's key can only call buy and sell on its policy contract. It cannot withdraw the owner's funds, change these limits, or approve its own large trades. The contract never blocks selling back to HBAR, even when paused.</p>
     <p class="links" id="links"></p>
+  </section>
+
+  <section class="find" id="find">
+    <h2>Check it by name before you pay</h2>
+    <p>Type an agent's ENS name. This page reads its records live from Sepolia and runs the checks the buyer runs before it pays: the endpoint, the Hedera account the name vouches for, that account's own signed consent to be listed (ENSIP-28), the payment preference (ENSIP-31), the endpoint's live x402 quote, and the status the agent keeps on its own name.</p>
+    <form class="find-form" id="find-form"><label class="sr" for="find-name">ENS name</label><input id="find-name" value="glasshouse-agent.eth" autocomplete="off" spellcheck="false" inputmode="url"><button type="submit">Check</button></form>
+    <ol class="checks" id="checks" aria-live="polite"></ol>
   </section>
 
   <section class="buy" id="buy">
