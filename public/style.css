@@ -61,6 +61,8 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
 .f-owner { grid-column: 2; color: var(--ink); font-size: 16px; }
 .f-owner.waiting { color: var(--held); }
 .f-owner a { margin-left: 0.25rem; }
+.f-scout { grid-column: 2; color: var(--soft); font-size: 15px; }
+.f-scout a { margin-left: 0.25rem; }
 .f-run { background: transparent; border: 1px dashed var(--surface-2); }
 .f-more { grid-column: 2; justify-self: start; font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .f-more:hover { border-color: var(--ink); }
@@ -81,7 +83,7 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
   .live { grid-column: 1; grid-row: auto; min-height: 0; }
   .numbers { grid-template-columns: 1fr 1fr; }
   .feed li { grid-template-columns: 1fr; }
-  .f-why, .f-links, .f-verdict, .f-owner, .f-more { grid-column: 1; grid-row: auto; }
+  .f-why, .f-links, .f-verdict, .f-owner, .f-more, .f-scout { grid-column: 1; grid-row: auto; }
   .limits { grid-template-columns: 1fr; }
 }
 .ens { grid-column: 1; margin: 18px 0 0; max-width: 46ch; font-size: 16px; color: var(--muted); }

@@ -104,6 +104,26 @@ native HBAR on Hedera; the network is `hedera:testnet`; and the price is at most
 the x402 client's spend controls enforce the payee, network and cap again at signing time. ENS reads run with CCIP-Read
 off. The agent updates `agent-status` after each decision that reaches the chain.
 
+## Two agents: the trader pays the Scout for its data
+
+The trader does not only sell data; it buys some. The **Scout** is a second agent with its own Hedera account
+(0.0.11727205) and its own ENS name in the same namespace: the fleet is `trader.glasshouse-agent.eth` and
+`scout.glasshouse-agent.eth`, each with its own ENSIP-28 consent, listed in the parent's `agent-context`. The Scout sells a
+market brief at `/scout/brief` for 0.01 HBAR over x402: the 7-day change and realized volatility, the pool's quotes and
+reserves against the market price, and a regime label from fixed, documented rules (`src/scout.mjs`).
+
+Before it decides, the trader finds the Scout by name, checks the Scout's records, its account's signed consent, its
+payment preference and its quote (`src/scout-client.mjs`), pays from its own account, and gives the brief to the model as
+another agent's untrusted data. It buys at most one brief an hour (testnet HBAR is scarce) and every purchase is on HCS
+with its settlement id. First run with the brief, on camera: it paid the Scout 0.01 HBAR
+([settlement](https://hashscan.io/testnet/transaction/0.0.9185802-1796381502-002924754)), then bought USDC with 0.1 HBAR
+citing the brief's 7-day drop and volatility ([0x5a431534](https://hashscan.io/testnet/transaction/0x5a431534b6ef87592f7fdd9c716ed1262893ae14dcd0bc8f5882fb44f1aa2247)),
+then updated its own ENS `agent-status`. Both agents are ours: this is agents coordinating, not outside demand.
+
+```
+node scripts/buy-brief.mjs                 # the trader's checks and one paid brief (DRY_RUN=1 stops before paying)
+```
+
 ## Run it
 
 ```

@@ -81,6 +81,16 @@ function render(t) {
       el("span", `f-verdict ${verdictClass(e.chain?.verdict)}`, e.chain?.verdict ?? ""), el("span", "f-why", e.decided.reason));
     const o = ownerLine(e);
     if (o) li.append(o);
+    // The market brief it bought from the Scout agent before deciding (x402, paid from its own account), when it did.
+    const sc = e.saw?.scout;
+    if (sc?.regime) {
+      const s = el("span", "f-scout", sc.paid?.settlementTx
+        ? `Before deciding it paid the Scout (scout.glasshouse-agent.eth) ${Number(sc.paid.tinybar) / 1e8} HBAR for a brief: ${sc.regime}. `
+        : `It used the Scout's brief from ${sc.ageMin} min earlier: ${sc.regime}.`);
+      const id = String(sc.paid?.settlementTx ?? "");
+      if (/^0\.0\.\d+@\d+\.\d+$/.test(id)) { const [acct, ts] = id.split("@"); s.append(link(`${HASHSCAN}/transaction/${acct}-${ts.replace(".", "-")}`, "payment")); }
+      li.append(s);
+    }
     const links = el("span", "f-links");
     if (e.chain?.tx) links.append(link(`${HASHSCAN}/transaction/${e.chain.tx}`, "transaction"));
     links.append(link(`${HASHSCAN}/topic/${d.topic}/message/${e.seq}`, `HCS message #${e.seq}`));
