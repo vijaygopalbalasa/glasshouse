@@ -20,7 +20,9 @@ if (!d) throw new Error("deploy first");
 const abi = policyAbi();
 export const SIGNAL_PRICE_TINYBAR = "5000000"; // 0.05 HBAR
 export const BRIEF_PRICE_TINYBAR = "1000000"; // 0.01 HBAR, paid to the Scout
-const scoutDeployment = JSON.parse(readFileSync(`${ROOT}deployments/scout.json`, "utf8"));
+// On Vercel the root route is served by a bundle that may not carry deployments/; a missing file must never take the
+// whole server down, so without it only the Scout's route is off.
+const scoutDeployment = (() => { try { return JSON.parse(readFileSync(`${ROOT}deployments/scout.json`, "utf8")); } catch { return null; } })();
 const TEST_BUYERS = ["0.0.11724541"]; // scripts/buy-signal.mjs runs as this account (keys/buyer.key)
 
 /** The agent's whole HCS log, newest first, chunked messages joined (src/hcs.mjs). Cached for 15 s per instance. */
@@ -74,20 +76,24 @@ app.use((req, res, next) => { res.set("access-control-allow-origin", "*"); res.s
 
 const facilitator = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR ?? "https://x402.org/facilitator" });
 const resourceServer = new x402ResourceServer(facilitator).register("hedera:testnet", new ExactHederaScheme());
-app.use(paymentMiddleware({
+const paidRoutes = {
   "GET /signal": {
     accepts: [{ scheme: "exact", network: "hedera:testnet", payTo: d.agent.id, price: { amount: SIGNAL_PRICE_TINYBAR, asset: "0.0.0" } }],
     description: "Glasshouse agent's latest decision on HBAR/USDC, with its reason and the on-chain verdict",
     mimeType: "application/json",
   },
-  "GET /scout/brief": {
+};
+if (scoutDeployment?.scout?.id) {
+  paidRoutes["GET /scout/brief"] = {
     accepts: [{ scheme: "exact", network: "hedera:testnet", payTo: scoutDeployment.scout.id, price: { amount: BRIEF_PRICE_TINYBAR, asset: "0.0.0" } }],
     description: "Scout's market brief on HBAR: price, 1h/24h/7d change, 7-day realized volatility, SaucerSwap pool quotes and reserves, regime label",
     mimeType: "application/json",
-  },
-}, resourceServer));
+  };
+}
+app.use(paymentMiddleware(paidRoutes, resourceServer));
 
 app.get("/scout/brief", async (req, res) => {
+  if (!scoutDeployment?.scout) return res.status(503).json({ error: "the Scout is not configured on this server" });
   try { res.json(await buildBrief(scoutDeployment.scout)); }
   catch (e) { res.status(502).json({ error: `brief unavailable just now: ${String(e.message).slice(0, 160)}` }); }
 });
