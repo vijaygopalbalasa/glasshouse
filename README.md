@@ -41,13 +41,25 @@ Tests: `cd contracts && forge test` (11 tests including a fuzz of the daily cap;
 
 All of it is on the page and on HashScan. Plainly:
 
-- The model has only ever decided to hold so far (it explains why each cycle).
-- A compromised-agent test (decision injected, labelled as such on HCS) tried 5 HBAR: refused on chain, over the per-trade cap.
-- A compromised-agent test of 0.3 HBAR: executed on SaucerSwap.
-- A compromised-agent test of 0.8 HBAR: held for the owner.
-- Signal buyers so far are our own test buyer key, not outside users.
-- The testnet SaucerSwap pool does not track the market price (about 2.5 USDC per HBAR against a real price near 0.05),
-  so no profit figure here means anything.
+- **The model's own trades.** It weighs the pool's live quote against the mainnet price and the gas a trade costs. On
+  Dec 4 it twice decided to buy USDC with 0.6 HBAR, both executed:
+  [0x3cfc976d](https://hashscan.io/testnet/transaction/0x3cfc976d66bc8c255e1e5b83a3a036075e3ed5663573832db002afe58a4de04a) and
+  [0xe25a2413](https://hashscan.io/testnet/transaction/0xe25a24137e73d884bfae373aca38aec292ef0529853a6102f81c03c0d696a2de).
+  Its reason: the testnet pool pays about 2.5 USDC per HBAR, about 50 times the market price, so the edge beats the gas.
+  It sized each one at 0.6 HBAR, the most it can trade without waiting for the owner. Before that it held for every
+  cycle, explaining why each time.
+- **Compromised-agent tests** (decisions injected on purpose, labelled as such on HCS):
+  - 5 HBAR: refused on chain, over the per-trade cap.
+  - 0.3 HBAR: executed on SaucerSwap.
+  - 0.8 HBAR: held for the owner, then approved with `scripts/review.mjs`, buying 2.0028 USDC.
+- **Selling** has not run live yet. Pause and the caps never block it (Foundry tests). On testnet a sell needs about
+  1.6M gas, about 2.9 HBAR, because the SaucerSwap V1 router unwraps WHBAR. That is more than the agent holds for gas now,
+  so it says so and holds instead.
+- **The paid signal** has one purchase so far, by our own test buyer key (0.05 HBAR, x402, settled by the x402.org
+  facilitator). The page labels it as ours. No outside buyers yet.
+- **Prices.** The testnet SaucerSwap pool does not track the market (about 2.5 USDC per HBAR against a real price near
+  0.05), so no profit figure here means anything on mainnet. On mainnet the same rule, trade only when the edge beats
+  the gas, would rarely fire.
 
 ## Find it by name, pay it, read the signal
 
@@ -82,5 +94,5 @@ Keys live in `keys/` (gitignored).
 Per the event rules, plainly: most of the code in this repo (the contract, its tests, the agent, the server, the page and
 the scripts) was written by an AI coding assistant, working from the spec in [SPEC.md](SPEC.md) and checked by tests, by
 mutation testing of the contract tests, and by separate AI security reviews whose fixes are in the commit history. The
-builder set up and funded the testnet accounts, ran the demo, and narrated the video. The agent itself uses a language model
+builder entered and staked for the event, did the testnet faucet steps that fund the accounts, and narrates the video. The agent itself uses a language model
 through OpenRouter for its trading decisions; that is the product, not a build tool.

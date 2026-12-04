@@ -1,6 +1,6 @@
 # Glasshouse spec
 
-The spec the build followed. Written at the start of the hackathon, extended as parts landed (ENS discovery, owner review).
+The spec the build followed, kept in the repo and extended as parts landed (ENS discovery, owner review, the gas-aware mandate).
 
 ## Goal
 
@@ -22,7 +22,8 @@ allowed to do. Partner fit: Hedera (DeFi action, HCS audit trail, x402, guardrai
    - Tests: each rule, the order of checks, reserve and release, a fuzz that the daily cap is never exceeded, and planted
      bugs that the tests must catch.
 2. **Agent** (Node). Each cycle: CoinGecko price and changes, CoinDesk headlines, treasury and limits from the contract.
-   - Model prompt: the mandate, the numbers, headlines fenced as untrusted data, recent history. Answer is JSON
+   - Model prompt: the mandate (trade only when the edge beats the gas), the market price and changes, the pool's live
+     quotes both ways, the gas a buy and a sell cost, headlines fenced as untrusted data, recent history. Answer is JSON
      `{action, amountHbar, reason}`; anything else becomes a hold.
    - Trades: `minOut` from the pool quote (97%); gas is the estimate plus 15% at the exact gas price.
    - Log: one JSON message per cycle to the agent's HCS topic: saw, decided (with the model name), chain result.
