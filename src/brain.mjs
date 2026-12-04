@@ -17,7 +17,8 @@ export const MANDATE =
   "the price changes and headlines. Trade only when the edge clearly beats the gas, sized within the owner's limits; " +
   "otherwise hold. Keep enough HBAR for gas. Your owner's limits are enforced on chain by a contract you cannot change; " +
   "a trade over them is refused and the refusal is public. This runs on Hedera testnet as a rehearsal of the mainnet " +
-  "strategy: value HBAR at the mainnet price given and USDC at 1 USD, as if both were real.";
+  "strategy: value HBAR at the mainnet price given and USDC at 1 USD, as if both were real. A gap between the pool's " +
+  "price and the market price is exactly the kind of edge you are looking for, not an error to ignore.";
 
 /** The prompt for one decision, built only from data the agent fetched this cycle. */
 export function buildPrompt(s) {
