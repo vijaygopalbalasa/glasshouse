@@ -7,7 +7,7 @@ over x402 to anyone who finds it by its ENS name.
 Built from scratch at ETHGlobal Agentic Markets (Dec 3 to 6, 2026). Testnet only.
 
 - Track record (live): https://glasshouse-six-peach.vercel.app
-- Policy contract: [0.0.11718023](https://hashscan.io/testnet/contract/0x1988c9c4038c4ae31383074fc666127e1750a1b4) (Hedera testnet)
+- Policy contract: [0.0.11718023](https://hashscan.io/testnet/contract/0x1988c9c4038c4ae31383074fc666127e1750a1b4) (Hedera testnet; source verified on Sourcify, full match, so HashScan decodes every call and event)
 - Decision log: HCS topic [0.0.11718025](https://hashscan.io/testnet/topic/0.0.11718025)
 - Agent account: [0.0.11718009](https://hashscan.io/testnet/account/0.0.11718009)
 - ENS name: `glasshouse-agent.eth` on Sepolia (ENSv2)
@@ -41,13 +41,13 @@ Tests: `cd contracts && forge test` (11 tests including a fuzz of the daily cap;
 
 All of it is on the page and on HashScan. Plainly:
 
-- **The model's own trades.** It weighs the pool's live quote against the mainnet price and the gas a trade costs. On
-  Dec 4 it twice decided to buy USDC with 0.6 HBAR, both executed:
+- **The model's own trades.** It weighs the pool's live quote against the mainnet price and the gas a trade costs. From
+  Dec 4 it has repeatedly decided to buy USDC with 0.6 HBAR, each executed; the first two are
   [0x3cfc976d](https://hashscan.io/testnet/transaction/0x3cfc976d66bc8c255e1e5b83a3a036075e3ed5663573832db002afe58a4de04a) and
-  [0xe25a2413](https://hashscan.io/testnet/transaction/0xe25a24137e73d884bfae373aca38aec292ef0529853a6102f81c03c0d696a2de).
-  Its reason: the testnet pool pays about 2.5 USDC per HBAR, about 50 times the market price, so the edge beats the gas.
-  It sized each one at 0.6 HBAR, the most it can trade without waiting for the owner. Before that it held for every
-  cycle, explaining why each time.
+  [0xe25a2413](https://hashscan.io/testnet/transaction/0xe25a24137e73d884bfae373aca38aec292ef0529853a6102f81c03c0d696a2de),
+  and the page lists every one. Its reason: the testnet pool pays about 2.5 USDC per HBAR, about 50 times the market
+  price, so the edge beats the gas. It sizes each at 0.6 HBAR, the most it can trade without waiting for the owner, and
+  keeps HBAR back for gas. Before Dec 4 it held for every cycle, explaining why each time.
 - **Compromised-agent tests** (decisions injected on purpose, labelled as such on HCS):
   - 5 HBAR: refused on chain, over the per-trade cap.
   - 0.3 HBAR: executed on SaucerSwap.
