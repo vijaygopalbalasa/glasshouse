@@ -1,7 +1,20 @@
 {
   "network": "hedera:testnet",
-  "scout": { "id": "0.0.11727205", "evm": "0x0e0f6114dAa4028233E8b1a3C8FE010B0a56002f" },
+  "scout": {
+    "id": "0.0.11727205",
+    "evm": "0x0e0f6114dAa4028233E8b1a3C8FE010B0a56002f"
+  },
   "endpoint": "https://glasshouse-six-peach.vercel.app/scout/brief",
   "priceTinybar": "1000000",
-  "fundedBy": "owner 0.0.11717988, 0.1 HBAR alias transfer"
+  "fundedBy": "owner 0.0.11717988, 0.1 HBAR alias transfer",
+  "firstPaidBrief": {
+    "from": "0.0.11718009",
+    "tinybar": "1000000",
+    "settlementTx": "0.0.9185802@1796381138.262505522",
+    "mirror": "https://testnet.mirrornode.hedera.com/api/v1/transactions/0.0.9185802-1796381138-262505522",
+    "scoutBalanceTinybarBeforeAfter": [
+      10000000,
+      11000000
+    ]
+  }
 }
