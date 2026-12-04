@@ -107,7 +107,10 @@ async function checkName(name) {
       if (!acc) add(false, "The endpoint's live x402 quote", `HTTP ${q.status} and no quote this page can read`);
       else {
         const consented = (r.accounts ?? []).filter((a) => a.consent.valid).map((a) => a.hederaId);
-        add(acc.payTo === vouched && consented.includes(acc.payTo), `The live quote pays ${acc.payTo}, the vouched and consented account`, `${Number(acc.amount) / 1e8} HBAR on ${acc.network}`);
+        const label = acc.payTo !== vouched ? `The live quote pays ${acc.payTo}, not the account the name vouches for`
+          : !consented.includes(acc.payTo) ? `The live quote pays ${acc.payTo}, which has not signed its consent under this name`
+          : `The live quote pays ${acc.payTo}, the vouched and consented account`;
+        add(acc.payTo === vouched && consented.includes(acc.payTo), label, `${Number(acc.amount) / 1e8} HBAR on ${acc.network}`);
       }
     } catch { add(false, "The endpoint's live x402 quote", "this page could not read it; the endpoint may not allow reads from other sites"); }
   }

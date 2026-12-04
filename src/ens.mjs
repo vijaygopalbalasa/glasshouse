@@ -16,9 +16,12 @@ const TEXT_KEYS = [
   "network.hedera.account", "network.hedera.policy-contract", "network.hedera.hcs-topic", "network.hedera.owner", "agent-status",
 ];
 
+// CCIP-Read (EIP-3668 offchain lookups) is off: a name's resolver could otherwise point this process at any URL, which
+// matters on the server (/api/ens takes names from visitors). Names that need an offchain gateway do not resolve here.
 export const sepoliaClient = (rpc = SEPOLIA_RPC) => createPublicClient({
   chain: { ...sepolia, contracts: { ...sepolia.contracts, ensUniversalResolver: { address: UNIVERSAL_RESOLVER } } },
-  transport: http(rpc),
+  transport: http(rpc, { timeout: 15_000 }),
+  ccipRead: false,
 });
 const hederaClient = () => createPublicClient({
   chain: { id: HEDERA_CHAIN, name: "Hedera Testnet", nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 }, rpcUrls: { default: { http: [HEDERA_RPC] } } },
