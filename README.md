@@ -14,9 +14,18 @@ Built from scratch at ETHGlobal Agentic Markets (Dec 3 to 6, 2026). Testnet only
 
 ## What it does
 
-1. Every cycle the agent reads the live HBAR price (1h and 24h change) and recent crypto headlines.
-2. A language model decides: buy USDC, sell USDC back to HBAR, or hold, with a one or two sentence reason. The answer is
-   validated; anything malformed becomes a hold. Headlines are passed as untrusted data and cannot instruct the agent.
+1. Every cycle (20 minutes) the agent reads the live HBAR price with its 1h and 24h change, recent crypto headlines,
+   the SaucerSwap pool's live quote in both directions, what a buy and a sell would cost it in gas, its treasury and the
+   owner's limits.
+2. A language model decides: buy USDC, sell USDC back to HBAR, or hold, with a one or two sentence reason. Its standing
+   mandate: make every trade worth more than it costs, so compare what the pool pays with the market value given up,
+   subtract the gas, weigh where HBAR is heading, and trade only when the edge clearly beats the gas, sized within the
+   limits; keep HBAR for gas. The answer is validated; anything malformed becomes a hold. Headlines are passed as
+   untrusted data and cannot instruct the agent. The prompt is in `src/brain.mjs` and `node src/agent.mjs --dry` prints it.
+   - How the mandate got here, plainly: until Dec 4 the prompt had no pool quote or gas figure, and the model held every
+     cycle. We added both; the model then called the pool's 50x gap a testnet artifact and held (HCS #40). We revised the
+     mandate twice that day: value both tokens at mainnet prices as a rehearsal, and treat a pool-versus-market gap as the
+     edge to look for. From the next cycle it traded (HCS #41).
 3. The trade goes to the **GlassPolicy** contract, which holds the owner's funds. The contract executes it on SaucerSwap,
    holds it for the owner if it is large, or refuses it, and emits a `Decision` with the rule that decided.
 4. The agent writes what it saw, what it decided, why, and what the chain did to its HCS topic.
@@ -30,7 +39,8 @@ The agent's key can only call `buy` and `sell` on the policy for the owner's fun
 - At most N HBAR per trade and M HBAR per UTC day (held trades reserve the budget; a rejected trade releases it).
 - Only tokens on the owner's allowlist.
 - Trades above a threshold wait for the owner to approve or reject them.
-- The owner can pause it. Selling back to HBAR always passes, so it is never trapped in a position.
+- The owner can pause it. The contract never blocks selling back to HBAR: pause and the caps do not apply to sells.
+  (On testnet a sell costs about 1.6M gas, which the agent must be able to pay.)
 - The agent cannot withdraw the owner's funds, change its limits or approve its own trades.
 
 Live limits: 1 HBAR per trade, 3 HBAR per UTC day, owner approval above 0.6 HBAR.

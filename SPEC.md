@@ -14,7 +14,8 @@ allowed to do. Partner fit: Hedera (DeFi action, HCS audit trail, x402, guardrai
    - Limits in tinybar: `maxTrade`, `dailyCap` (UTC day), `approvalAbove`. Allowlist of tokens. Pause.
    - `buy`: refuse if paused, token not allowed, over `maxTrade`, or over the day's budget; hold for the owner if above
      `approvalAbove` (reserving the budget); else swap on SaucerSwap V1 with the caller's `minOut` and deadline.
-   - `sell`: only needs the allowlist, never blocked by pause or caps, so the agent can always exit to HBAR.
+   - `sell`: only needs the allowlist, never blocked by pause or caps, so the contract never stands between the agent
+     and an exit to HBAR (the agent still pays the sell's gas).
    - Every call emits `Decision(id, agent, kind, token, amountIn, amountOut, verdict, rule, reasonHash)`; refusals do not
      revert, so they are on the record.
    - Owner: `approve(id, minOut)`, `reject(id)` (releases the reserved budget), `setLimits`, `setPaused`, `setAgent`,
