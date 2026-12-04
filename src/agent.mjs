@@ -78,8 +78,10 @@ async function think(state) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 1500, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
-        signal: AbortSignal.timeout(45_000),
+        // The model thinks before it answers and that thinking counts against max_tokens: a 1500-token limit cut off some
+        // answers (finish: length). Thinking gets its own budget and the answer keeps plenty of room.
+        body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 4000, reasoning: { max_tokens: 1500 }, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
+        signal: AbortSignal.timeout(90_000),
       });
       const j = await r.json();
       const dec = parseDecision(j.choices?.[0]?.message?.content ?? "");
