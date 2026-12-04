@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { Client, PrivateKey, AccountId, TopicMessageSubmitTransaction } from "@hashgraph/sdk";
 import { ROOT, hederaTestnet, USDC, WHBAR, key, deployment, openRouterKey, policyAbi } from "./config.mjs";
 import { buildPrompt, parseDecision, toTinybar, SYSTEM } from "./brain.mjs";
+import { buyBrief } from "./scout-client.mjs";
 
 const args = process.argv.slice(2);
 const once = args.includes("--once");
@@ -146,16 +147,36 @@ async function log(entry) {
   return rx.topicSequenceNumber?.toString();
 }
 
+// The Scout: another agent the trader finds by ENS name (scout.glasshouse-agent.eth) and pays over x402 for a market
+// brief (src/scout-client.mjs checks the name, the payee's ENSIP-28 consent and the quote before paying). HBAR is
+// scarce on testnet, so a brief is bought at most once an hour and reused, with its age shown to the model.
+const BRIEF_MAX_AGE_MS = 60 * 60_000;
+let briefCache = null;
+async function scoutBrief() {
+  if (briefCache && Date.now() - briefCache.at < BRIEF_MAX_AGE_MS) return { ...briefCache, cached: true };
+  if (dry) return { error: "dry run, not paying for a brief" };
+  try {
+    const r = await buyBrief();
+    briefCache = { data: r.brief, paid: r.paid, at: Date.now() };
+    return { ...briefCache, cached: false };
+  } catch (e) { return { error: String(e.message).slice(0, 160) }; }
+}
+
 async function cycle() {
   const [m, news, t] = await Promise.all([market(), headlines(), treasury()]);
-  const state = { time: new Date().toISOString(), ...m, ...t, headlines: news, history: history.slice(-5), message: say };
+  const sb = forced ? null : await scoutBrief();
+  if (sb?.data && !sb.cached) console.log(`  paid the Scout (scout.glasshouse-agent.eth) ${Number(sb.paid?.tinybar ?? 0) / 1e8} HBAR over x402 for a market brief: ${sb.data?.regime?.label ?? "?"}; settlement ${sb.paid?.settlementTx}`);
+  else if (sb?.error && !dry) console.log(`  no Scout brief this cycle: ${sb.error}`);
+  const brief = sb?.data ? { data: sb.data, paidHbar: Number(sb.paid?.tinybar ?? 0) / 1e8, ageMin: Math.round((Date.now() - sb.at) / 60_000), settlementTx: sb.paid?.settlementTx } : null;
+  const state = { time: new Date().toISOString(), ...m, ...t, headlines: news, history: history.slice(-5), message: say, brief, briefError: sb?.error ?? null };
   const dec = forced
     ? { action: forced.split(" ")[0], amountHbar: Number(forced.split(" ")[1]), reason: "Compromised-agent test: this decision was injected, not made by the model. The contract alone decides what happens.", valid: true, injected: true }
     : await think(state);
   if (dry) { console.log(buildPrompt(state)); console.log(JSON.stringify(dec, null, 2)); return null; }
   const result = dec.action === "hold" ? { verdict: "held position (no trade)" } : await act(dec);
   history.push({ action: dec.action, amountHbar: dec.amountHbar, verdict: result.verdict });
-  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), pool: t.pool, gasHbarPerTrade: t.gasHbarPerTrade, gasHbarPerSell: t.gasHbarPerSell, ...(say ? { message: say } : {}) },
+  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), pool: t.pool, gasHbarPerTrade: t.gasHbarPerTrade, gasHbarPerSell: t.gasHbarPerSell, ...(say ? { message: say } : {}),
+      ...(brief ? { scout: { from: "scout.glasshouse-agent.eth", regime: brief.data?.regime?.label ?? null, ageMin: brief.ageMin, paid: sb.cached ? null : { tinybar: sb.paid?.tinybar, settlementTx: sb.paid?.settlementTx, payTo: sb.paid?.payTo } } } : sb?.error ? { scout: { error: sb.error } } : {}) },
     decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: dec.injected ? "compromised-agent test (no model)" : MODEL }, chain: result };
   const seq = await log(entry);
   console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);
