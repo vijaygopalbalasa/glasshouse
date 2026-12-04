@@ -12,6 +12,8 @@ import { buildPrompt, parseDecision, toTinybar, SYSTEM } from "./brain.mjs";
 
 const args = process.argv.slice(2);
 const once = args.includes("--once");
+// --dry: think once and print the prompt and decision; no trade, no HCS message.
+const dry = args.includes("--dry");
 const every = Number(args[args.indexOf("--every") + 1] || 300);
 const MODEL = process.env.GLASSHOUSE_MODEL ?? "anthropic/claude-haiku-5.5";
 // --say "<text>": a message for the agent this cycle (the demo uses a reckless one). The contract decides either way.
@@ -46,16 +48,25 @@ async function headlines() {
   } catch { return []; }
 }
 
+// A buy or sell on the policy measured about 190k to 230k gas on Hedera testnet; 260k is the planning figure.
+const TRADE_GAS = 260_000n;
+
 async function treasury() {
-  const [wei, usdc, limits, spent] = await Promise.all([
+  const [wei, usdc, limits, spent, gasPrice, agentWei, [, usdcFor1], [, hbarFor1]] = await Promise.all([
     pub.getBalance({ address: d.policy }),
     pub.readContract({ address: USDC.evm, abi: erc20, functionName: "balanceOf", args: [d.policy] }),
     pub.readContract({ address: d.policy, abi, functionName: "limits" }),
     pub.readContract({ address: d.policy, abi, functionName: "spentToday" }),
+    pub.getGasPrice(),
+    pub.getBalance({ address: agent.address }),
+    pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [100_000_000n, [WHBAR, USDC.evm]] }),
+    pub.readContract({ address: d.router, abi: routerAbi, functionName: "getAmountsOut", args: [10n ** BigInt(USDC.decimals), [USDC.evm, WHBAR]] }),
   ]);
   const hb = (t) => Number(t) / 1e8;
   return { hbar: Number(wei) / 1e18, usdc: Number(usdc) / 10 ** USDC.decimals,
-    limits: { maxTradeHbar: hb(limits[0]), dailyCapHbar: hb(limits[1]), approvalAboveHbar: hb(limits[2]), spentTodayHbar: hb(spent) } };
+    limits: { maxTradeHbar: hb(limits[0]), dailyCapHbar: hb(limits[1]), approvalAboveHbar: hb(limits[2]), spentTodayHbar: hb(spent) },
+    pool: { usdcPerHbar: Number(usdcFor1) / 10 ** USDC.decimals, hbarPerUsdc: hb(hbarFor1) },
+    gasHbarPerTrade: Number(gasPrice * TRADE_GAS) / 1e18, agentGasHbar: Number(agentWei) / 1e18 };
 }
 
 async function think(state) {
@@ -65,7 +76,7 @@ async function think(state) {
     try {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST", headers: { authorization: `Bearer ${openRouterKey()}`, "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 600, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
+        body: JSON.stringify({ model: MODEL, temperature: 0.2, max_tokens: 1500, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: buildPrompt(state) }] }),
         signal: AbortSignal.timeout(45_000),
       });
       const j = await r.json();
@@ -115,16 +126,17 @@ async function cycle() {
   const dec = forced
     ? { action: forced.split(" ")[0], amountHbar: Number(forced.split(" ")[1]), reason: "Compromised-agent test: this decision was injected, not made by the model. The contract alone decides what happens.", valid: true, injected: true }
     : await think(state);
+  if (dry) { console.log(buildPrompt(state)); console.log(JSON.stringify(dec, null, 2)); return null; }
   const result = dec.action === "hold" ? { verdict: "held position (no trade)" } : await act(dec);
   history.push({ action: dec.action, amountHbar: dec.amountHbar, verdict: result.verdict });
-  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), ...(say ? { message: say } : {}) },
+  const entry = { v: 1, t: state.time, agent: d.agent.id, policy: d.policy, saw: { priceUsd: m.priceUsd, change1h: m.change1h, change24h: m.change24h, hbar: t.hbar, usdc: t.usdc, headlines: news.slice(0, 3), pool: t.pool, gasHbarPerTrade: t.gasHbarPerTrade, ...(say ? { message: say } : {}) },
     decided: { action: dec.action, amountHbar: dec.amountHbar, reason: dec.reason, valid: dec.valid, model: dec.injected ? "compromised-agent test (no model)" : MODEL }, chain: result };
   const seq = await log(entry);
   console.log(`[${state.time}] ${dec.action} ${dec.amountHbar} HBAR -> ${result.verdict}${result.rule ? ` (${result.rule})` : ""}; HCS #${seq}${result.tx ? `; tx ${result.tx}` : ""}\n  why: ${dec.reason}`);
   return entry;
 }
 
-if (once) { await cycle(); hcs.close(); }
+if (once || dry) { await cycle(); hcs.close(); }
 else {
   for (;;) {
     try { await cycle(); } catch (e) { console.error(`cycle failed: ${e.message}`); }

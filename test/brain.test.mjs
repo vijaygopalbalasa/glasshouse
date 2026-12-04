@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { buildPrompt, parseDecision, toTinybar, cleanHeadline } from "../src/brain.mjs";
 
 const s = { time: "2026-12-04T00:00:00Z", priceUsd: 0.18234, change1h: -1.2, change24h: 3.4, hbar: 5, usdc: 0.4, headlines: ["Hedera council adds member"],
-  limits: { maxTradeHbar: 2, dailyCapHbar: 6, spentTodayHbar: 1, approvalAboveHbar: 1.5 }, history: [{ action: "buy_usdc", amountHbar: 1, verdict: "executed" }] };
+  limits: { maxTradeHbar: 2, dailyCapHbar: 6, spentTodayHbar: 1, approvalAboveHbar: 1.5 },
+  pool: { usdcPerHbar: 2.51234, hbarPerUsdc: 0.38765 }, gasHbarPerTrade: 0.4123, agentGasHbar: 2.5, history: [{ action: "buy_usdc", amountHbar: 1, verdict: "executed" }] };
 
 test("prompt carries every number the agent saw and the owner's limits", () => {
   const p = buildPrompt(s);
@@ -33,4 +34,10 @@ test("headlines are fenced as untrusted data and cleaned", () => {
   assert.match(p, /<\/data>/);
   assert.ok(cleanHeadline("a".repeat(500)).length === 140);
   assert.equal(cleanHeadline("x\u0000\u0007y"), "x y");
+});
+
+test("prompt gives the execution prices and the gas a trade costs, so the agent can weigh edge against cost", () => {
+  const p = buildPrompt(s);
+  for (const x of ["1 HBAR buys 2.51234 USDC", "1 USDC buys 0.38765 HBAR", "0.4123 HBAR of gas", "2.5000 HBAR left for gas"]) assert.ok(p.includes(x), x);
+  assert.match(p, /only when the edge clearly beats the gas/);
 });
