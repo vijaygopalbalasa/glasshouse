@@ -41,7 +41,11 @@ function render(t) {
   const feed = $("feed");
   if (entries.length) feed.replaceChildren(...entries.map((e) => {
     const li = el("li");
-    li.append(el("span", "f-time", new Date(e.t).toLocaleString()), el("span", "f-act", `${ACTION[e.decided.action] ?? e.decided.action}${e.decided.amountHbar ? `, ${e.decided.amountHbar} HBAR` : ""} at $${Number(e.saw.priceUsd).toFixed(4)}`),
+    // Who decided: the model, or a compromised-agent test injected on purpose (logged as such on HCS).
+    const injected = String(e.decided.model ?? "").startsWith("compromised-agent test");
+    const act = el("span", "f-act", `${ACTION[e.decided.action] ?? e.decided.action}${e.decided.amountHbar ? `, ${e.decided.amountHbar} HBAR` : ""} at $${Number(e.saw.priceUsd).toFixed(4)}`);
+    act.append(el("span", `f-who${injected ? " injected" : ""}`, injected ? "injected test" : "the model's decision"));
+    li.append(el("span", "f-time", new Date(e.t).toLocaleString()), act,
       el("span", `f-verdict ${verdictClass(e.chain?.verdict)}`, e.chain?.verdict ?? ""), el("span", "f-why", e.decided.reason));
     const o = ownerLine(e);
     if (o) li.append(o);

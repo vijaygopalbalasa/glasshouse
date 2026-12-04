@@ -41,6 +41,8 @@ h2 { margin: 0 0 28px; font-family: var(--display); font-weight: 600; letter-spa
 .f-verdict { grid-column: 3; grid-row: 1; font-size: 15px; font-weight: 500; color: var(--accent); white-space: nowrap; }
 .f-verdict.refused { color: var(--refuse); }
 .f-verdict.held { color: var(--held); }
+.f-who { margin-left: 0.6rem; font-size: 13px; font-weight: 400; color: var(--muted); }
+.f-who.injected { color: var(--refuse); }
 .f-owner { grid-column: 2; color: var(--ink); font-size: 16px; }
 .f-owner.waiting { color: var(--held); }
 .f-owner a { margin-left: 0.25rem; }
