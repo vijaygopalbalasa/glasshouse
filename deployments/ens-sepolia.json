@@ -184,5 +184,16 @@
     "claimedAccount": "0.0.11718009",
     "signedBy": "0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a",
     "expectedReason": "the consent was signed by 0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a, a key that does not control the listed account 0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB"
+  },
+  "eacRefusalTx": {
+    "hash": "0x10d3ead41d1e4a3ac76dd3150bc26a80e0a7847ec9620feca746415a8c03dea1",
+    "status": "reverted",
+    "block": "12275873",
+    "from": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
+    "tried": "setText(glasshouse-agent.eth, \"url\", \"https://example.invalid\")",
+    "revertReason": "EACUnauthorizedAccountRoles(resource 82567188021348311141737331054309622322150508757983697451470664581469695532784, roleBitmap 16, account 0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)",
+    "urlBefore": "https://glasshouse-six-peach.vercel.app",
+    "urlAfter": "https://glasshouse-six-peach.vercel.app",
+    "unchanged": true
   }
 }
