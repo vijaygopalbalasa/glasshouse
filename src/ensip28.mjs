@@ -76,7 +76,7 @@ export async function verifyConsent({ name, ensChainId = SEPOLIA, accountChainId
   let recovered;
   try { recovered = await recoverTypedDataAddress({ ...td, signature }); }
   catch { return { ok: false, reason: "signature is malformed" }; }
-  if (getAddress(recovered) !== getAddress(account)) return { ok: false, signer: getAddress(recovered), expiresAt: Number(expiresAt), reason: `signed by ${recovered}, not by the listed account` };
+  if (getAddress(recovered) !== getAddress(account)) return { ok: false, signer: getAddress(recovered), expiresAt: Number(expiresAt), reason: `the consent was signed by ${getAddress(recovered)}, a key that does not control the listed account ${getAddress(account)}` };
   return { ok: true, signer: getAddress(recovered), expiresAt: Number(expiresAt), method: "ecrecover" };
 }
 

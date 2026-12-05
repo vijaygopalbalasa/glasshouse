@@ -177,5 +177,12 @@
       "trader.glasshouse-agent.eth"
     ],
     "verified": true
+  },
+  "impostor": {
+    "name": "impostor.glasshouse-agent.eth",
+    "tx": "0x137cdc8bbb6a06d071a00862e91f137c3626cc4f326d1d35a1a32f7389911ccc",
+    "claimedAccount": "0.0.11718009",
+    "signedBy": "0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a",
+    "expectedReason": "the consent was signed by 0x34e925ABEeDe91d6634b9E9754E0663Ed22B575a, a key that does not control the listed account 0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB"
   }
 }

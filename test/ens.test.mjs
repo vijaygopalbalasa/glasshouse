@@ -24,7 +24,7 @@ test("a valid proof signed by the listed account passes", async () => {
 test("a proof signed by another key fails", async () => {
   const r = await check(agent.address, await proofFor(other, {}));
   assert.equal(r.ok, false);
-  assert.match(r.reason, /not by the listed account/);
+  assert.match(r.reason, /signed by 0x[0-9a-fA-F]{40}, a key that does not control the listed account/);
 });
 
 test("an expired proof fails", async () => {

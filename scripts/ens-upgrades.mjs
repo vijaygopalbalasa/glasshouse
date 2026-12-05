@@ -325,7 +325,40 @@ async function mcp(state) {
   save(state);
 }
 
-const steps = { consent, delegate, registry, link, fleet, mcp };
+// ---- Impostor: a demo name that claims the agent's account with a consent the account never signed -------------------
+async function impostor(state) {
+  const owner = acct("owner"), agent = acct("agent");
+  const d = JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8"));
+  const name = `impostor.${state.name}`, dn = dns(name);
+  const expiresAt = Math.floor(Date.now() / 1000) + 365 * 24 * 3600;
+  // Signed by the OWNER key over a consent naming the agent's account: a valid signature, but not by that account.
+  const { consentTypedData } = await import("../src/ensip28.mjs");
+  const forged = await owner.signTypedData(consentTypedData({ name, ensChainId: SEPOLIA, accountChainId: HEDERA, account: agent.address, expiresAt }));
+  const call = (fn, args) => encodeFunctionData({ abi: resolverAbi, functionName: fn, args });
+  const text = {
+    description: "Demo impostor: claims the Glasshouse agent's account without its consent",
+    url: SITE,
+    "agent-endpoint[x402]": `${SITE}/signal`,
+    "agent-endpoint[web]": SITE,
+    "agent-payment[x402]": JSON.stringify({ protocol: "x402", network: d.network, asset: "HBAR", amount: "0.05", payTo: d.agent.id, resource: `${SITE}/signal` }),
+    "network.hedera.account": d.agent.id,
+    "agent-context": "Demo impostor for the check-by-name demo. It lists the Glasshouse agent's Hedera account but that account never signed consent, so the check fails. Do not pay it.",
+  };
+  const calls = [call("setAddress", [dn, 60n, getAddress(d.agent.evm)]), call("setAddress", [dn, 0x80000000n + 296n, getAddress(d.agent.evm)])];
+  for (const [k, v] of Object.entries(text)) calls.push(call("setText", [dn, k, v]));
+  calls.push(call("setData", [dn, "payment-preference", "0x0001000002012800"]));
+  calls.push(call("setData", [dn, accountsKey(HEDERA), encodeAccounts([agent.address])]));
+  calls.push(call("setData", [dn, proofKey(HEDERA, agent.address), encodeProof(expiresAt, forged)]));
+  const { hash } = await send("impostor records", owner, { address: state.resolver, abi: resolverAbi, functionName: "multicall", args: [calls] });
+  const { verifyAgentName } = await import("../src/ens.mjs");
+  const r = await until("impostor", async () => { const x = await verifyAgentName(name); return x.accounts.length && x.records["network.hedera.account"] ? x : null; });
+  console.log(`  ${name}: account ${r.records["network.hedera.account"]}, consent valid=${r.accounts[0].consent.valid}`);
+  console.log(`  reason: ${r.accounts[0].consent.reason}`);
+  state.impostor = { name, tx: hash, claimedAccount: d.agent.id, signedBy: owner.address, expectedReason: r.accounts[0].consent.reason };
+  save(state);
+}
+
+const steps = { consent, delegate, registry, link, fleet, mcp, impostor };
 const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link", "fleet", "mcp"];
 for (const w of want) {
   if (!steps[w]) { console.error(`unknown step ${w}`); process.exit(1); }

@@ -18,6 +18,11 @@
       "endpoint": "https://glasshouse-six-peach.vercel.app/signal"
     },
     {
+      "name": "MCP",
+      "endpoint": "https://glasshouse-six-peach.vercel.app/mcp",
+      "version": "2025-11-25"
+    },
+    {
       "name": "github",
       "endpoint": "https://github.com/vijaygopalbalasa/glasshouse"
     }
