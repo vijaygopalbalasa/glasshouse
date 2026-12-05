@@ -27,7 +27,7 @@ const [linked, owner, uri] = await Promise.all([
   client.readContract({ address: REGISTRY_8004, abi: reg, functionName: "tokenURI", args: [AGENT_ID] }).catch(() => null),
 ]);
 row("agent-registration", `ERC-8004 agent ${AGENT_ID} ${linked ? "is linked from the name" : "is NOT linked"} (ENSIP-25)`);
-row("", `registry check: owner ${cut(owner, 12)}, file ${uri}`);
+row("", `registry check: owner ${cut(owner, 12)}, file ${String(uri).replace(/^https:\/\//, "")}`);
 for (const a of r.accounts) row("accounts[296]", `${a.hederaId}, ${a.consent.valid ? "signed its own consent (ENSIP-28)" : `consent INVALID: ${a.consent.reason}`}`);
 row("payment-preference", r.paymentPreference.acceptsHbarOnHedera ? "native HBAR on Hedera testnet (ENSIP-31)" : "does not list HBAR on Hedera");
 if (r.agentStatus) row("agent-status", cut(`${r.agentStatus.lastDecision ?? JSON.stringify(r.agentStatus)}, HCS #${r.agentStatus.hcsSeq ?? "?"}`, 70));
