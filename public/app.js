@@ -143,7 +143,9 @@ async function checkName(name) {
   add(!!pref.acceptsHbarOnHedera, "Says it accepts HBAR on Hedera (payment-preference, ENSIP-31)", pref.raw && pref.raw !== "0x" ? pref.raw : "no payment-preference record");
   if (r.endpoint && /^https:\/\//.test(r.endpoint)) {
     try {
-      const q = await fetch(r.endpoint);
+      let q = await fetch(r.endpoint);
+      // One retry after a server error (a hosting hiccup), the same rule the buyer script follows.
+      if (q.status >= 500) { await new Promise((ok) => setTimeout(ok, 1500)); q = await fetch(r.endpoint); }
       const header = q.headers.get("payment-required");
       const acc = header ? JSON.parse(atob(header))?.accepts?.[0] : null;
       if (!acc) add(false, "The endpoint's live x402 quote", `HTTP ${q.status} and no quote this page can read`);
