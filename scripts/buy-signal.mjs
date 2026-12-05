@@ -53,8 +53,20 @@ if (target.endsWith(".eth")) {
 }
 
 if (!/^https:\/\//.test(url) && !/^http:\/\/localhost[:/]/.test(url)) throw new Error(`refusing a non-https endpoint: ${url}`);
-const first = await fetch(url);
+// The unpaid request must come back as an x402 quote. A server error (a hosting hiccup) is retried twice; anything else
+// that is not a 402 with a payment-required header stops here, before any payment.
+let first;
+for (let attempt = 1; ; attempt++) {
+  first = await fetch(url);
+  if (first.status < 500 || attempt === 3) break;
+  console.log(`without paying: HTTP ${first.status} from the server, trying again (${attempt} of 2)`);
+  await new Promise((r) => setTimeout(r, 2000));
+}
 console.log(`without paying: HTTP ${first.status}`);
+if (first.status !== 402 || !first.headers.get("payment-required")) {
+  console.error(`stopped: expected an x402 quote (HTTP 402 with a payment-required header) from ${url}, got HTTP ${first.status}; nothing was paid`);
+  process.exit(1);
+}
 const quote = JSON.parse(Buffer.from(first.headers.get("payment-required") ?? "", "base64").toString() || "{}");
 const payTo = quote.accepts?.[0]?.payTo;
 console.log(`quote: ${Number(quote.accepts?.[0]?.amount ?? 0) / 1e8} HBAR to ${payTo} on ${quote.accepts?.[0]?.network}`);
