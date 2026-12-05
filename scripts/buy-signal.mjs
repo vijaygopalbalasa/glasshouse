@@ -12,6 +12,9 @@ import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { key, accountIdOf, hederaTestnet, MIRROR } from "../src/config.mjs";
 import { verifyAgentName } from "../src/ens.mjs";
+// A refusal is the point of these checks: print it as one plain line, not a stack trace.
+const stop = (e) => { console.error(`stopped: ${e?.message ?? e}`); process.exit(1); };
+process.on("uncaughtException", stop); process.on("unhandledRejection", stop);
 
 const target = process.argv[2] ?? "glasshouse-agent.eth";
 const ens = createPublicClient({

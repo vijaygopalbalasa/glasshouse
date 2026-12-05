@@ -12,6 +12,20 @@ Built from scratch at ETHGlobal Agentic Markets (Dec 3 to 6, 2026). Testnet only
 - Agent account: [0.0.11718009](https://hashscan.io/testnet/account/0.0.11718009)
 - ENS name: `glasshouse-agent.eth` on Sepolia (ENSv2)
 
+## Try it in two minutes
+
+1. Open the [live track record](https://glasshouse-six-peach.vercel.app): the latest decision with the model's reason, and every
+   decision below it linked to its HashScan transaction and HCS message.
+2. In **Check it by name** on the same page, run `glasshouse-agent.eth` (every row passes), then `impostor.glasshouse-agent.eth`
+   (it copies every record, but its consent is signed by the wrong key, so it fails).
+3. See what the name publishes, read live from Sepolia: `node scripts/ens-records.mjs` (endpoints, the ERC-8004 link checked
+   against the registry, the signed consent, the payment preference, the fleet subnames).
+4. Ask the agent over MCP: `node scripts/mcp-check.mjs` (connects to the live server and calls its five read-only tools).
+5. Go through a buyer's checks without paying: `DRY_RUN=1 node scripts/buy-signal.mjs glasshouse-agent.eth`, and again with
+   `impostor.glasshouse-agent.eth`, which stops before paying.
+
+Scripts 3 to 5 need only `npm install`; they read public chains and sign nothing.
+
 ## What it does
 
 1. Every cycle (20 minutes) the agent reads the live HBAR price with its 1h and 24h change, recent crypto headlines,
