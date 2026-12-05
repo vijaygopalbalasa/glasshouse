@@ -3,7 +3,7 @@
 // signal over x402 on Hedera testnet (0.05 HBAR, paid to the agent's own account, settled by the x402.org facilitator).
 //   node src/server.mjs [--port 8787]
 import express from "express";
-import { paymentMiddleware, x402ResourceServer } from "@x402/express";
+import { paymentMiddlewareFromHTTPServer, x402HTTPResourceServer, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { decodeEventLog } from "viem";
@@ -74,7 +74,10 @@ const app = express();
 app.set("trust proxy", true);
 app.use((req, res, next) => { res.set("access-control-allow-origin", "*"); res.set("access-control-expose-headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE"); next(); });
 
-const facilitator = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR ?? "https://x402.org/facilitator" });
+const facilitator = new HTTPFacilitatorClient({
+  url: process.env.X402_FACILITATOR ?? "https://x402.org/facilitator",
+  timeoutMs: Number(process.env.X402_FACILITATOR_TIMEOUT_MS ?? 8000),
+});
 const resourceServer = new x402ResourceServer(facilitator).register("hedera:testnet", new ExactHederaScheme());
 const paidRoutes = {
   "GET /signal": {
@@ -90,7 +93,27 @@ if (scoutDeployment?.scout?.id) {
     mimeType: "application/json",
   };
 }
-app.use(paymentMiddleware(paidRoutes, resourceServer));
+const httpServer = new x402HTTPResourceServer(resourceServer, paidRoutes);
+// The facilitator handshake (its list of supported payment kinds) is done here, not left to the middleware: on Vercel a
+// frozen instance could wake with that request already "timed out", and the first paid request after a quiet spell then
+// answered 502. It is tried up to 3 times at once and kept once it succeeds; if the facilitator is really down, a paid
+// route answers 503 with Retry-After instead of a bare error.
+let handshake = null;
+async function facilitatorReady() {
+  for (let attempt = 1; ; attempt++) {
+    try { return await (handshake ??= httpServer.initialize()); }
+    catch (e) { handshake = null; if (attempt === 3) throw e; }
+  }
+}
+facilitatorReady().catch(() => {}); // start early; a failure here is simply retried on the first paid request
+const paidPaths = new Set(Object.keys(paidRoutes).map((k) => k.split(" ")[1]));
+app.use(async (req, res, next) => {
+  if (!paidPaths.has(req.path)) return next();
+  try { await facilitatorReady(); }
+  catch { return res.status(503).set("retry-after", "10").json({ error: "the x402 facilitator is not answering right now; try again in a few seconds" }); }
+  next();
+});
+app.use(paymentMiddlewareFromHTTPServer(httpServer, undefined, undefined, false));
 
 app.get("/scout/brief", async (req, res) => {
   if (!scoutDeployment?.scout) return res.status(503).json({ error: "the Scout is not configured on this server" });
