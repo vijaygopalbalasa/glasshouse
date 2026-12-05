@@ -156,7 +156,8 @@ Keys live in `keys/` (gitignored).
 Per the event rules, plainly: most of the code in this repo (the contract, its tests, both agents, the server, the page,
 the ENS work and the scripts) was written by an AI coding assistant, working from the spec in [SPEC.md](SPEC.md) and
 checked by tests, by planted-bug testing of the contract tests (`contracts/mutants.sh`), and by separate AI security
-reviews whose fixes are in the commit history. The demo video was edited from real recordings of the site, the terminal
-and HashScan; its narration voice is synthesized (a text-to-speech model), not a person. The builder entered and staked
+reviews whose fixes are in the commit history. The demo video is built from real recordings of the site, the terminal, HashScan and
+Etherscan, set inside an animated drawing (the glass house, its labels and callouts) that the AI coding assistant built
+in Remotion; its narration voice is synthesized (a text-to-speech model), not a person. The builder entered and staked
 for the event and did the testnet faucet steps that fund the accounts. The trading agent itself uses a language model
 through OpenRouter for its decisions; that is the product, not a build tool.
