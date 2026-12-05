@@ -90,6 +90,7 @@ function records(name, d, reg, fleet) {
     "agent-context": context,
     "agent-endpoint[web]": SITE,
     "agent-endpoint[x402]": `${SITE}/signal`,
+    "agent-endpoint[mcp]": `${SITE}/mcp`,
     "agent-payment[x402]": payment,
     "network.hedera.account": d.agent.id,
     "network.hedera.policy-contract": d.policyId,
@@ -241,7 +242,12 @@ async function verify(state, d) {
     console.log(`  data payment-preference = ${got["data:payment-preference"]}`);
     if (getAddress(got.addr60) !== getAddress(want.addr60)) ok = false;
     if (getAddress(got.addrHedera296) !== getAddress(want.addrHedera296)) ok = false;
-    for (const [kk, v] of Object.entries(want.text)) if (got.text[kk] !== v) { ok = false; console.log(`  MISMATCH ${kk}`); }
+    // Names in the fleet get their own description and agent-context from scripts/ens-upgrades.mjs (fleet step), which reads them back itself.
+    const fleetOwned = state.fleet?.names?.includes(n);
+    for (const [kk, v] of Object.entries(want.text)) {
+      if (fleetOwned && (kk === "description" || kk === "agent-context")) continue;
+      if (got.text[kk] !== v) { ok = false; console.log(`  MISMATCH ${kk}`); }
+    }
     if (got["data:payment-preference"] !== want["data:payment-preference"]) ok = false;
   }
   state.verified = { ok, at: new Date().toISOString(), resolved: out };

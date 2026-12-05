@@ -13,11 +13,13 @@
   "dependencies": {
     "@hashgraph/sdk": "^2.81.0",
     "@hiero-ledger/sdk": "^2.91.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@x402/core": "^2.33.0",
     "@x402/express": "^2.33.0",
     "@x402/fetch": "^2.33.0",
     "@x402/hedera": "^2.33.0",
     "express": "^4.22.3",
-    "viem": "^2.58.8"
+    "viem": "^2.58.8",
+    "zod": "4.6.7"
   }
 }

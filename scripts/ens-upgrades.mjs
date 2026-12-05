@@ -253,6 +253,7 @@ async function fleet(state) {
         description: "Trading sub-agent of glasshouse-agent.eth: trades HBAR/USDC under contract-enforced limits, every decision on HCS",
         url: SITE,
         "agent-endpoint[x402]": `${SITE}/signal`,
+        "agent-endpoint[mcp]": `${SITE}/mcp`,
         "agent-endpoint[web]": SITE,
         "agent-payment[x402]": JSON.stringify({ protocol: "x402", network: d.network, asset: "HBAR", amount: "0.05", payTo: d.agent.id, resource: `${SITE}/signal` }),
         "network.hedera.account": d.agent.id,
@@ -262,6 +263,7 @@ async function fleet(state) {
         "agent-context": [`# Glasshouse trader`, ``, `I trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision is on a public HCS topic. Before I decide I buy a brief from scout.${parent} over x402.`, ``,
           `- Hedera account: ${d.agent.id} (${d.agent.evm})`, `- Policy contract: ${d.policyId} (${d.policy})`, `- Decision log (HCS topic): ${d.topic}`,
           `- Paid signal: GET ${SITE}/signal, x402, 0.05 HBAR, hedera:testnet`,
+          `- MCP: ${SITE}/mcp (read-only tools, no auth)`,
           `- Data supplier: scout.${parent}`,
           `- Accounts: accounts[296] lists ${d.agent.id} with its signed consent (ENSIP-28)`].join("\n"),
       },
@@ -300,8 +302,31 @@ async function fleet(state) {
   save(state);
 }
 
-const steps = { consent, delegate, registry, link, fleet };
-const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link", "fleet"];
+// ---- MCP: publish the endpoint (ENSIP-26 agent-endpoint[mcp]) on the parent and the trader, refresh agent-context ---------
+async function mcp(state) {
+  const owner = acct("owner");
+  const url = `${SITE}/mcp`;
+  const d = JSON.parse(readFileSync(`${ROOT}deployments/testnet.json`, "utf8"));
+  const ctx = agentContext(d, SITE, state.ensip25, state.fleet?.names);
+  const call = (n, k, v) => encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [dns(n), k, v] });
+  const traderName = `trader.${state.name}`;
+  const { hash } = await send("agent-endpoint[mcp] on parent and trader, parent agent-context", owner, {
+    address: state.resolver, abi: resolverAbi, functionName: "multicall",
+    args: [[call(state.name, "agent-endpoint[mcp]", url), call(traderName, "agent-endpoint[mcp]", url), call(state.name, "agent-context", ctx)]],
+  });
+  for (const n of [state.name, traderName]) {
+    const got = await until(`mcp ${n}`, async () => (await fresh().getEnsText({ name: n, key: "agent-endpoint[mcp]" })) === url || null);
+    console.log(`  ${n} agent-endpoint[mcp] = ${url}`);
+    void got;
+  }
+  await until("agent-context", async () => (await fresh().getEnsText({ name: state.name, key: "agent-context" })) === ctx || null);
+  console.log(`  ${state.name} agent-context: ${ctx.split("\n").find((l) => l.startsWith("- MCP:"))}`);
+  state.mcp = { endpoint: url, tx: hash, names: [state.name, traderName], verified: true };
+  save(state);
+}
+
+const steps = { consent, delegate, registry, link, fleet, mcp };
+const want = process.argv[2] ? [process.argv[2]] : ["consent", "delegate", "registry", "link", "fleet", "mcp"];
 for (const w of want) {
   if (!steps[w]) { console.error(`unknown step ${w}`); process.exit(1); }
   console.log(`\n== ${w}`);

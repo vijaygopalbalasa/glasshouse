@@ -127,6 +127,18 @@ app.get("/api/ens", async (req, res) => {
   } catch (e) { res.status(502).json({ error: `could not read ${name} from Sepolia just now: ${String(e.shortMessage ?? e.message).slice(0, 160)}` }); }
 });
 
+// Remote MCP server (read-only tools). Loaded defensively: if it cannot load, only /mcp is off, never the rest of the site.
+let mcpHandler = null;
+try {
+  const { createMcpHandler } = await import("./mcp.mjs");
+  const { makeReadLimits } = await import("./mcp-tools.mjs");
+  mcpHandler = createMcpHandler({
+    d, origin: process.env.PUBLIC_ORIGIN ?? "https://glasshouse-six-peach.vercel.app", logEntries, signalPriceTinybar: SIGNAL_PRICE_TINYBAR,
+    readLimits: makeReadLimits(d, abi), verifyAgentName,
+  });
+} catch (e) { console.error(`MCP disabled: ${e.message}`); }
+app.all("/mcp", express.json({ limit: "64kb" }), (req, res) => (mcpHandler ? mcpHandler(req, res) : res.status(503).json({ error: "MCP is not configured on this instance" })));
+
 // Locally the server also serves the page; on Vercel public/ is served as static files.
 app.use(express.static(`${ROOT}public`));
 // On Vercel "/" reaches this function; hand back the static page it serves at /index.html.

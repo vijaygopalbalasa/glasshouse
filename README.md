@@ -124,6 +124,18 @@ then updated its own ENS `agent-status`. Both agents are ours: this is agents co
 node scripts/buy-brief.mjs                 # the trader's checks and one paid brief (DRY_RUN=1 stops before paying)
 ```
 
+## Reach it over MCP
+
+`https://glasshouse-six-peach.vercel.app/mcp` is a remote MCP server (Streamable HTTP, stateless, official
+`@modelcontextprotocol/sdk` 1.32.2). It is published in ENS as `agent-endpoint[mcp]` on `glasshouse-agent.eth` and
+`trader.glasshouse-agent.eth`. The tools are read-only and free; there is no auth and no tool can send a transaction or pay:
+`get_latest_decision`, `get_track_record` (last 1 to 20 entries), `get_limits` (the policy's live limits and spent today, read
+from Hedera), `how_to_buy_signal`, and `find_agent` (runs the same ENS checks the buyer runs, on any `.eth` name).
+
+```
+node scripts/mcp-check.mjs                 # SDK client: lists the tools, calls each one, checks bad input is refused
+```
+
 ## Run it
 
 ```

@@ -11,6 +11,7 @@ export function agentContext(d, site, reg, fleet) {
     `- Decision log (HCS topic): ${d.topic}`,
     `- Paid signal: GET ${site}/signal, x402, 0.05 HBAR, hedera:testnet`,
     `- Track record: ${site}`,
+    `- MCP: ${site}/mcp (Streamable HTTP, read-only tools, no auth: get_latest_decision, get_track_record, get_limits, how_to_buy_signal, find_agent)`,
   ];
   if (reg) lines.push(`- ERC-8004: agent ${reg.agentId} on eip155:11155111:${reg.registry} (record agent-registration[...][${reg.agentId}])`);
   if (fleet?.length) lines.push(`- Fleet: ${fleet.join(", ")}`);

@@ -29,14 +29,15 @@
       "text": {
         "description": "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
         "url": "https://glasshouse-six-peach.vercel.app",
-        "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app\n- ERC-8004: agent 11601 on eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e (record agent-registration[...][11601])\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)\n- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet\n- Status: agent-status, kept by the agent's own key (it may set only that record)",
+        "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app\n- MCP: https://glasshouse-six-peach.vercel.app/mcp (Streamable HTTP, read-only tools, no auth: get_latest_decision, get_track_record, get_limits, how_to_buy_signal, find_agent)\n- ERC-8004: agent 11601 on eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e (record agent-registration[...][11601])\n- Fleet: trader.glasshouse-agent.eth, scout.glasshouse-agent.eth\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)\n- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet\n- Status: agent-status, kept by the agent's own key (it may set only that record)",
         "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
         "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
         "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
         "network.hedera.account": "0.0.11718009",
         "network.hedera.policy-contract": "0.0.11718023",
         "network.hedera.hcs-topic": "0.0.11718025",
-        "network.hedera.owner": "0.0.11717988"
+        "network.hedera.owner": "0.0.11717988",
+        "agent-endpoint[mcp]": "https://glasshouse-six-peach.vercel.app/mcp"
       },
       "data:payment-preference": "0x0001000002012800"
     },
@@ -61,20 +62,21 @@
   "registeredAt": "2026-12-03T20:06:04.479Z",
   "verified": {
     "ok": true,
-    "at": "2026-12-04T10:33:23.666Z",
+    "at": "2026-12-05T11:04:46.855Z",
     "resolved": {
       "glasshouse-agent.eth": {
         "text": {
           "description": "AI trading agent on Hedera with a public track record: limits enforced by contract, every decision on HCS",
           "url": "https://glasshouse-six-peach.vercel.app",
-          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app\n- ERC-8004: agent 11601 on eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e (record agent-registration[...][11601])\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)\n- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet\n- Status: agent-status, kept by the agent's own key (it may set only that record)",
+          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app\n- MCP: https://glasshouse-six-peach.vercel.app/mcp (Streamable HTTP, read-only tools, no auth: get_latest_decision, get_track_record, get_limits, how_to_buy_signal, find_agent)\n- ERC-8004: agent 11601 on eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e (record agent-registration[...][11601])\n- Fleet: trader.glasshouse-agent.eth, scout.glasshouse-agent.eth\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)\n- Payment: payment-preference (ENSIP-31), native HBAR on Hedera testnet\n- Status: agent-status, kept by the agent's own key (it may set only that record)",
           "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
           "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
           "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
           "network.hedera.account": "0.0.11718009",
           "network.hedera.policy-contract": "0.0.11718023",
           "network.hedera.hcs-topic": "0.0.11718025",
-          "network.hedera.owner": "0.0.11717988"
+          "network.hedera.owner": "0.0.11717988",
+          "agent-endpoint[mcp]": "https://glasshouse-six-peach.vercel.app/mcp"
         },
         "addr60": "0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB",
         "addrHedera296": "0xe1b2c4b28bc97255866fcee805aa804f77bb0acb",
@@ -82,9 +84,9 @@
       },
       "trader.glasshouse-agent.eth": {
         "text": {
-          "description": "Trader sub-agent of the Glasshouse agent: same limits, same decision log",
+          "description": "Trading sub-agent of glasshouse-agent.eth: trades HBAR/USDC under contract-enforced limits, every decision on HCS",
           "url": "https://glasshouse-six-peach.vercel.app",
-          "agent-context": "# Glasshouse trading agent\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision I make is written to a public HCS topic.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Track record: https://glasshouse-six-peach.vercel.app",
+          "agent-context": "# Glasshouse trader\n\nI trade HBAR/USDC on Hedera testnet under limits enforced by a smart contract, and every decision is on a public HCS topic. Before I decide I buy a brief from scout.glasshouse-agent.eth over x402.\n\n- Hedera account: 0.0.11718009 (0xe1B2C4B28bc97255866fcEE805aA804f77BB0acB)\n- Policy contract: 0.0.11718023 (0x1988c9c4038c4ae31383074fc666127e1750a1b4)\n- Decision log (HCS topic): 0.0.11718025\n- Paid signal: GET https://glasshouse-six-peach.vercel.app/signal, x402, 0.05 HBAR, hedera:testnet\n- Data supplier: scout.glasshouse-agent.eth\n- Accounts: accounts[296] lists 0.0.11718009 with its signed consent (ENSIP-28)",
           "agent-endpoint[web]": "https://glasshouse-six-peach.vercel.app",
           "agent-endpoint[x402]": "https://glasshouse-six-peach.vercel.app/signal",
           "agent-payment[x402]": "{\"protocol\":\"x402\",\"network\":\"hedera:testnet\",\"asset\":\"HBAR\",\"amount\":\"0.05\",\"payTo\":\"0.0.11718009\",\"resource\":\"https://glasshouse-six-peach.vercel.app/signal\"}",
@@ -165,6 +167,15 @@
     },
     "tx": "0xc9d560822e1e6824a41f8f5447831db69e1456b76665790076fb2d60fe48244e",
     "parentContextTx": "0x1256a2c311855ed4f27f088e459f90e4e0e9702f5915ab145e0dc179130a317e",
+    "verified": true
+  },
+  "mcp": {
+    "endpoint": "https://glasshouse-six-peach.vercel.app/mcp",
+    "tx": "0xb4d99a9a5e650ae0276fdd138070c63a6654367b45b70e9531fbb14a498eb311",
+    "names": [
+      "glasshouse-agent.eth",
+      "trader.glasshouse-agent.eth"
+    ],
     "verified": true
   }
 }

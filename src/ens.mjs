@@ -12,7 +12,7 @@ const HEDERA_RPC = process.env.HEDERA_RPC ?? "https://testnet.hashio.io/api";
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 const HEDERA_CHAIN = 296;
 const TEXT_KEYS = [
-  "description", "url", "avatar", "agent-context", "agent-endpoint[web]", "agent-endpoint[x402]", "agent-payment[x402]",
+  "description", "url", "avatar", "agent-context", "agent-endpoint[web]", "agent-endpoint[x402]", "agent-endpoint[mcp]", "agent-payment[x402]",
   "network.hedera.account", "network.hedera.policy-contract", "network.hedera.hcs-topic", "network.hedera.owner", "agent-status",
 ];
 
