@@ -153,8 +153,10 @@ Keys live in `keys/` (gitignored).
 
 ## How AI tools were used
 
-Per the event rules, plainly: most of the code in this repo (the contract, its tests, the agent, the server, the page and
-the scripts) was written by an AI coding assistant, working from the spec in [SPEC.md](SPEC.md) and checked by tests, by
-mutation testing of the contract tests, and by separate AI security reviews whose fixes are in the commit history. The
-builder entered and staked for the event, did the testnet faucet steps that fund the accounts, and narrates the video. The agent itself uses a language model
-through OpenRouter for its trading decisions; that is the product, not a build tool.
+Per the event rules, plainly: most of the code in this repo (the contract, its tests, both agents, the server, the page,
+the ENS work and the scripts) was written by an AI coding assistant, working from the spec in [SPEC.md](SPEC.md) and
+checked by tests, by planted-bug testing of the contract tests (`contracts/mutants.sh`), and by separate AI security
+reviews whose fixes are in the commit history. The demo video was edited from real recordings of the site, the terminal
+and HashScan; its narration voice is synthesized (a text-to-speech model), not a person. The builder entered and staked
+for the event and did the testnet faucet steps that fund the accounts. The trading agent itself uses a language model
+through OpenRouter for its decisions; that is the product, not a build tool.
